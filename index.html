@@ -20,8 +20,9 @@
   .row { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
   .app-title { font-size:16px; font-weight:800; }
   .badge { background:var(--primary-soft); color:var(--primary); border:1px solid #bfdbfe; padding:2px 8px; border-radius:6px; font-weight:700; font-size:12px; }
-  .sync-badge { font-size:11px; padding:2px 7px; border-radius:999px; border:1px solid var(--border); color:var(--muted); }
+  .sync-badge { font-size:11px; padding:2px 7px; border-radius:999px; border:1px solid var(--border); color:var(--muted); cursor:pointer; }
   .sync-badge.online { background:#ecfdf5; color:#059669; border-color:#a7f3d0; }
+  .sync-badge.error { background:#fef2f2; color:#dc2626; border-color:#fecaca; }
   button, select, input, textarea { font-family:inherit; font-size:13px; border:1px solid var(--border); border-radius:6px; padding:5px 9px; background:#fff; color:var(--text); }
   button { cursor:pointer; font-weight:600; }
   button:hover { background:var(--surface); border-color:var(--border-strong); }
@@ -112,7 +113,7 @@
   <div class="row">
     <span class="app-title">📅 교무·학급·가족 통합 캘린더</span>
     <span class="badge" id="hdr-class">3학년 1반</span>
-    <span class="sync-badge" id="sync-status">로컬 저장 모드</span>
+    <span class="sync-badge" id="sync-status" title="클릭 시 Firebase에서 즉시 새로 불러옵니다" onclick="fetchFromFirebase(true)">☁ Firebase 연결 중...</span>
   </div>
   <div class="row">
     <input type="text" id="global-search" placeholder="일정·상담·학생 검색..." oninput="renderSearch()" style="width:175px;" />
@@ -523,11 +524,14 @@
         <select id="set-cycle"><option value="2">2주 순환</option><option value="3">3주 순환</option><option value="4">4주 순환</option></select>
       </div>
       <div class="field full">
-        <label>Firebase Realtime Database URL (선택 — 기기 간 동기화)</label>
-        <input type="text" id="set-fb-url" placeholder="https://your-project-default-rtdb.firebaseio.com" />
+        <label>Firebase Realtime Database URL (PC·스마트폰 실시간 동기화)</label>
+        <input type="text" id="set-fb-url" placeholder="https://calendar-ce3c7-default-rtdb.firebaseio.com" />
       </div>
     </div>
-    <div class="row" style="justify-content:flex-end;"><button class="primary" onclick="saveSettings()">설정 저장</button></div>
+    <div class="row" style="justify-content:flex-end;">
+      <button class="sm" onclick="fetchFromFirebase(true)">🔄 지금 서버에서 불러오기</button>
+      <button class="primary" onclick="saveSettings()">설정 저장</button>
+    </div>
 
     <hr style="border:none; border-top:1px solid var(--border);" />
     <div>
@@ -581,12 +585,15 @@
       <p><strong>2. 오늘의 할일(반복·이월):</strong> 단발성 할 일 외에도 <strong>매주·매달·6개월·매년 반복</strong> 체크와 미완료 항목 오늘로 가져오기/내일로 미루기를 지원합니다.</p>
       <p><strong>3. 하단 2단 얇은 분할 영역:</strong> 오늘 일정 아래에 <strong>자녀 하교·체육·학원 요약</strong>(클릭 시 주간 상세)과 <strong>아내 전담시간</strong>만 얇게 나뉘어 표기됩니다.</p>
       <p><strong>4. 양식 버튼 & 설정·데이터:</strong> 자녀·학년·결보강 탭의 <strong>📄 양식</strong> 버튼과 상단 <strong>⚙️ 설정·데이터</strong>에서 엑셀·CSV·PDF 양식 다운로드와 업로드, 붙여넣기 일괄 등록, 선택/전체 초기화를 모두 사용할 수 있습니다.</p>
+      <p><strong>5. PC·스마트폰 실시간 연동:</strong> 상단 상태 배지가 <strong>☁ Firebase 실시간 연결됨</strong>이면 PC와 스마트폰에서 입력한 일정·시간표·할 일이 자동으로 동기화됩니다.</p>
     </div>
   </div>
 </div>
 
 <script>
 const KEY = 'integrated_teacher_family_cal_v2';
+const DEFAULT_FB_URL = 'https://calendar-ce3c7-default-rtdb.firebaseio.com';
+const FB_NODE = 'planner/integrated_cal';
 const DOW = ['일','월','화','수','목','금','토'];
 const CAT = {
   '행사':{e:'🏫',c:'#2563eb'}, '보결':{e:'🔄',c:'#dc2626'}, '수업':{e:'🏃',c:'#0d9488'},
@@ -598,7 +605,8 @@ function esc(s){ return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&
 function defaultState(){
   const t = todayStr();
   return {
-    settings:{ className:'3학년 1반', cycleWeeks:3, firebaseUrl:'' },
+    updatedAt: 0,
+    settings:{ className:'3학년 1반', cycleWeeks:3, firebaseUrl:DEFAULT_FB_URL },
     events:[
       { id:'e1', date:t, cat:'수업', kw:'체육', time:'3교시', title:'체육 순환장소 (강당)', memo:'실내화 지참' },
       { id:'e2', date:t, cat:'상담', kw:'상담', time:'14:40', title:'학부모 전화 상담', memo:'학습 및 교우관계 안내' }
@@ -644,17 +652,135 @@ function defaultState(){
   };
 }
 
-let state = (()=>{ try{ return Object.assign(defaultState(), JSON.parse(localStorage.getItem(KEY)||'{}')); }catch(e){ return defaultState(); } })();
+function normalizeState(raw){
+  const def = defaultState();
+  const s = Object.assign({}, def, raw || {});
+  s.settings = Object.assign({}, def.settings, s.settings || {});
+  if(!s.settings.firebaseUrl) s.settings.firebaseUrl = DEFAULT_FB_URL;
+  s.events = Array.isArray(s.events) ? s.events : [];
+  s.todos = Array.isArray(s.todos) ? s.todos.map(t => Object.assign({ doneDates:[] }, t)) : [];
+  s.ddays = Array.isArray(s.ddays) ? s.ddays : [];
+  s.child = Object.assign({}, def.child, s.child || {});
+  s.child.rows = Array.isArray(s.child.rows) ? s.child.rows : def.child.rows;
+  s.child.academies = Array.isArray(s.child.academies) ? s.child.academies : [];
+  s.wife = Object.assign({}, def.wife, s.wife || {});
+  s.wife.rows = Array.isArray(s.wife.rows) ? s.wife.rows : def.wife.rows;
+  s.wife.extras = Array.isArray(s.wife.extras) ? s.wife.extras : [];
+  s.grade = Array.isArray(s.grade) ? s.grade : [];
+  s.endPeriods = Object.assign({}, def.endPeriods, s.endPeriods || {});
+  s.substitutes = Array.isArray(s.substitutes) ? s.substitutes : [];
+  s.roster = Array.isArray(s.roster) ? s.roster : [];
+  s.counsel = Object.assign({}, def.counsel, s.counsel || {});
+  s.counsel.records = Array.isArray(s.counsel.records) ? s.counsel.records : [];
+  s.attendance = Object.assign({}, def.attendance, s.attendance || {});
+  return s;
+}
+
+let state = (()=>{ try{ return normalizeState(JSON.parse(localStorage.getItem(KEY)||'null')); }catch(e){ return defaultState(); } })();
 let viewY = new Date().getFullYear(), viewM = new Date().getMonth(), selectedDate = todayStr(), listMode = false;
+let fbStream = null, lastAppliedTs = state.updatedAt || 0, isSaving = false;
+
+function getFbBaseUrl(){
+  return (state.settings.firebaseUrl || DEFAULT_FB_URL).trim().replace(/\/$/,'');
+}
+
+function setSyncBadge(text, mode){
+  const b = document.getElementById('sync-status');
+  if(!b) return;
+  b.textContent = text;
+  b.classList.remove('online','error');
+  if(mode) b.classList.add(mode);
+}
 
 function persistState(){
+  state.updatedAt = Date.now();
+  lastAppliedTs = state.updatedAt;
   localStorage.setItem(KEY, JSON.stringify(state));
-  const url = (state.settings.firebaseUrl||'').trim().replace(/\/$/,'');
-  const b = document.getElementById('sync-status');
-  if(!url){ b.textContent='로컬 저장 모드'; b.classList.remove('online'); return; }
-  fetch(`${url}/calendarData.json`,{ method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(state) })
-    .then(r=>{ if(r.ok){ b.textContent='Firebase 동기화됨'; b.classList.add('online'); } })
-    .catch(()=>{ b.textContent='동기화 대기'; b.classList.remove('online'); });
+  const url = getFbBaseUrl();
+  if(!url){ setSyncBadge('로컬 저장 모드', ''); return; }
+
+  isSaving = true;
+  setSyncBadge('☁ 동기화 저장 중...', 'online');
+  fetch(`${url}/${FB_NODE}.json`, {
+    method:'PUT',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(state)
+  })
+  .then(r => {
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    setSyncBadge('☁ Firebase 실시간 연결됨', 'online');
+  })
+  .catch(() => {
+    setSyncBadge('⚠️ 오프라인(로컬 백업됨)', 'error');
+  })
+  .finally(() => { isSaving = false; });
+}
+
+function applyRemoteData(remote){
+  if(!remote || typeof remote !== 'object') return false;
+  const rTs = Number(remote.updatedAt) || 0;
+  if(rTs && rTs === lastAppliedTs) return false;
+  const keepUrl = state.settings.firebaseUrl || DEFAULT_FB_URL;
+  state = normalizeState(remote);
+  if(!state.settings.firebaseUrl) state.settings.firebaseUrl = keepUrl;
+  lastAppliedTs = state.updatedAt || Date.now();
+  localStorage.setItem(KEY, JSON.stringify(state));
+  renderAll();
+  return true;
+}
+
+async function fetchFromFirebase(manual = false){
+  const url = getFbBaseUrl();
+  if(!url){ setSyncBadge('로컬 저장 모드', ''); return; }
+  try{
+    const res = await fetch(`${url}/${FB_NODE}.json?t=${Date.now()}`);
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if(data && typeof data === 'object'){
+      const remoteTs = Number(data.updatedAt) || 0;
+      const localTs = Number(state.updatedAt) || 0;
+      if(remoteTs >= localTs || manual){
+        applyRemoteData(data);
+      } else if(localTs > remoteTs){
+        persistState();
+      }
+    } else if(state.updatedAt > 0){
+      persistState();
+    }
+    setSyncBadge('☁ Firebase 실시간 연결됨', 'online');
+    if(manual) alert('Firebase 최신 데이터를 불러왔습니다.');
+  }catch(e){
+    setSyncBadge('⚠️ Firebase 연결 오류 (규칙/네트워크 확인)', 'error');
+    if(manual) alert('Firebase 연결에 실패했습니다. 네트워크 또는 Firebase 규칙을 확인해 주세요.');
+  }
+}
+
+function startRealtimeSync(){
+  if(fbStream){ try{ fbStream.close(); }catch(e){} fbStream = null; }
+  const url = getFbBaseUrl();
+  if(!url) return;
+
+  try{
+    fbStream = new EventSource(`${url}/${FB_NODE}.json`);
+    fbStream.addEventListener('put', ev => {
+      if(isSaving) return;
+      try{
+        const payload = JSON.parse(ev.data);
+        if(payload && payload.path === '/' && payload.data){
+          applyRemoteData(payload.data);
+        } else if(payload && payload.path && payload.path !== '/'){
+          fetchFromFirebase(false);
+        }
+        setSyncBadge('☁ Firebase 실시간 연결됨', 'online');
+      }catch(e){}
+    });
+    fbStream.addEventListener('patch', () => {
+      if(!isSaving) fetchFromFirebase(false);
+    });
+    fbStream.onerror = () => {
+      setSyncBadge('⚠️ 재연결 대기 중...', 'error');
+    };
+  }catch(e){}
 }
 
 function switchTab(id, btn){
@@ -1012,7 +1138,7 @@ function renderCounselTab(){
     : '등록된 학생: 0명 (붙여넣기 또는 엑셀로 일괄 등록 가능)';
   document.getElementById('att-total').value = state.attendance.total;
   document.getElementById('att-absent').value = state.attendance.absent;
-  calcMeal();
+  calcMeal(false);
 }
 function addCounsel(){
   const date=document.getElementById('c-date').value||selectedDate, student=document.getElementById('c-student').value.trim();
@@ -1037,11 +1163,11 @@ function applyPastedRoster(){
   state.roster = names; state.attendance.total = names.length; state.counsel.total = names.length;
   persistState(); closeModal('modal-paste-roster'); renderCounselTab(); alert(`학생 ${names.length}명이 등록되었습니다.`);
 }
-function calcMeal(){
+function calcMeal(save = true){
   const t = Number(document.getElementById('att-total').value)||0, a = Number(document.getElementById('att-absent').value)||0;
   state.attendance = {total:t, absent:a};
   document.getElementById('meal-res').textContent = `실제 급식: ${Math.max(0,t-a)}명`;
-  persistState();
+  if(save) persistState();
 }
 function generateNotice(){
   const evs = state.events.filter(e=>e.date===selectedDate);
@@ -1123,7 +1249,7 @@ function openModal(id){
   if(id==='modal-settings'){
     document.getElementById('set-class').value = state.settings.className;
     document.getElementById('set-cycle').value = state.settings.cycleWeeks;
-    document.getElementById('set-fb-url').value = state.settings.firebaseUrl||'';
+    document.getElementById('set-fb-url').value = state.settings.firebaseUrl || DEFAULT_FB_URL;
   }
   document.getElementById(id).classList.add('open');
 }
@@ -1131,9 +1257,12 @@ function closeModal(id){ document.getElementById(id).classList.remove('open'); }
 function saveSettings(){
   state.settings.className = document.getElementById('set-class').value.trim()||'3학년 1반';
   state.settings.cycleWeeks = Number(document.getElementById('set-cycle').value)||3;
-  state.settings.firebaseUrl = document.getElementById('set-fb-url').value.trim();
+  state.settings.firebaseUrl = document.getElementById('set-fb-url').value.trim() || DEFAULT_FB_URL;
   document.getElementById('hdr-class').textContent = state.settings.className;
-  persistState(); closeModal('modal-settings'); alert('설정이 적용되었습니다.');
+  persistState();
+  startRealtimeSync();
+  closeModal('modal-settings');
+  alert('설정이 적용되었습니다.');
 }
 function exportBackupJSON(){
   const a=document.createElement('a');
@@ -1143,7 +1272,7 @@ function exportBackupJSON(){
 function importBackupJSON(ev){
   const f=ev.target.files[0]; if(!f)return;
   const r=new FileReader();
-  r.onload=e=>{ try{ state=Object.assign(defaultState(),JSON.parse(e.target.result)); persistState(); renderAll(); alert('백업이 복원되었습니다.'); }catch(err){ alert('올바른 백업 파일이 아닙니다.'); } };
+  r.onload=e=>{ try{ state=normalizeState(JSON.parse(e.target.result)); persistState(); renderAll(); alert('백업이 복원되었습니다.'); }catch(err){ alert('올바른 백업 파일이 아닙니다.'); } };
   r.readAsText(f); ev.target.value='';
 }
 function selectiveDelete(type){
@@ -1157,7 +1286,10 @@ function selectiveDelete(type){
 }
 function resetAllData(){
   if(prompt('모든 데이터를 완전히 초기화하려면 "초기화"라고 정확히 입력하세요.')!=='초기화') return alert('취소되었습니다.');
-  state=defaultState(); persistState(); renderAll(); closeModal('modal-settings'); alert('모든 내용이 초기화되었습니다.');
+  const keepUrl = getFbBaseUrl();
+  state = defaultState();
+  state.settings.firebaseUrl = keepUrl;
+  persistState(); renderAll(); closeModal('modal-settings'); alert('모든 내용이 초기화되었습니다.');
 }
 function renderSearch(){
   const q=document.getElementById('global-search').value.trim().toLowerCase(), box=document.getElementById('search-box');
@@ -1176,9 +1308,19 @@ function renderAll(){
   renderTopDdays(); renderCalendar(); renderSelectedPanel();
   renderChildTab(); renderWifeTab(); renderGradeTab(); renderSubTab(); renderCounselTab();
 }
-window.addEventListener('DOMContentLoaded',()=>{
+
+window.addEventListener('DOMContentLoaded', async ()=>{
   const n=new Date(); if(n.getMonth()===1 && n.getDate()>=20) document.getElementById('backup-banner').style.display='flex';
   renderAll();
+  await fetchFromFirebase(false);
+  startRealtimeSync();
+});
+
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState === 'visible'){
+    fetchFromFirebase(false);
+    startRealtimeSync();
+  }
 });
 </script>
 </body>
