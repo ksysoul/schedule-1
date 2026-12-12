@@ -13,6 +13,7 @@
     --text:#0f172a; --muted:#475569; --primary:#2563eb; --primary-soft:#eff6ff;
     --teal:#0f766e; --teal-soft:#f0fdfa; --amber:#b45309; --amber-soft:#fffbeb;
     --danger:#dc2626; --danger-soft:#fef2f2; --sat:#2563eb; --sun:#dc2626;
+    --cal-min-h:98px; --cal-date-fs:12.5px; --cal-kw-fs:11.5px; --cal-pad:5px 6px;
   }
   * { box-sizing:border-box; margin:0; padding:0; }
   body { font-family:'Pretendard',-apple-system,'Malgun Gothic',sans-serif; background:var(--bg); color:var(--text); font-size:14px; line-height:1.5; }
@@ -23,7 +24,7 @@
   .sync-badge { font-size:11.5px; padding:2px 8px; border-radius:999px; border:1px solid var(--border); color:var(--muted); cursor:pointer; background:#fff; }
   .sync-badge.online { background:#ecfdf5; color:#047857; border-color:#a7f3d0; }
   .sync-badge.error { background:#fef2f2; color:#dc2626; border-color:#fecaca; }
-  button, select, input, textarea { font-family:inherit; font-size:13px; border:1px solid var(--border); border-radius:7px; padding:6px 10px; background:#fff; color:var(--text); transition:border-color 0.15s, background 0.15s; }
+  button, select, input, textarea { font-family:inherit; font-size:13px; border:1px solid var(--border); border-radius:7px; padding:6px 10px; background:#fff; color:var(--text); transition:border-color 0.15s, background 0.15s; max-width:100%; }
   button { cursor:pointer; font-weight:600; }
   button:hover { background:var(--surface); border-color:var(--border-strong); }
   button.primary { background:var(--primary); color:#fff; border-color:var(--primary); }
@@ -46,18 +47,23 @@
   .top-dday-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 14px; margin-bottom:14px; border:1px solid #bfdbfe; background:#f8fbff; border-radius:10px; flex-wrap:wrap; }
   .dday-chip { display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:999px; background:#fff; border:1px solid #93c5fd; font-size:12px; font-weight:700; color:#1e40af; }
 
-  .main-grid { display:grid; grid-template-columns:1.22fr 1fr; gap:18px; align-items:start; }
-  @media(max-width:1060px){ .main-grid { grid-template-columns:1fr; } }
+  .main-grid { display:grid; grid-template-columns:minmax(0,1.22fr) minmax(0,1fr); gap:18px; align-items:start; }
+  @media(max-width:1060px){ .main-grid { grid-template-columns:minmax(0,1fr); } }
 
-  .box { border:1px solid var(--border); border-radius:10px; background:var(--card); box-shadow:0 1px 3px rgba(15,23,42,0.04); overflow:hidden; }
+  .box { border:1px solid var(--border); border-radius:10px; background:var(--card); box-shadow:0 1px 3px rgba(15,23,42,0.04); overflow:hidden; min-width:0; }
   .box-head { display:flex; align-items:center; justify-content:space-between; padding:10px 14px; border-bottom:1px solid var(--border); background:#fff; gap:8px; flex-wrap:wrap; }
 
-  .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); }
-  .cal-dow { text-align:center; padding:7px 2px; font-weight:800; font-size:12px; border-bottom:1px solid var(--border); border-right:1px solid var(--border); background:var(--surface); }
-  .cal-dow:nth-child(7n){ border-right:none; color:var(--sat); }
-  .cal-dow:nth-child(7n+1){ color:var(--sun); }
-  .cal-cell { position:relative; min-height:98px; border-right:1px solid var(--border); border-bottom:1px solid var(--border); padding:5px 6px; background:#fff; cursor:pointer; display:flex; flex-direction:column; gap:3px; user-select:none; }
-  .cal-cell:nth-child(7n){ border-right:none; }
+  .cal-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); width:100%; }
+  .cal-grid.fri-sun-mode { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .cal-dow { text-align:center; padding:7px 2px; font-weight:800; font-size:12px; border-bottom:1px solid var(--border); border-right:1px solid var(--border); background:var(--surface); min-width:0; overflow:hidden; }
+  .cal-dow.col-sat { color:var(--sat); }
+  .cal-dow.col-sun { color:var(--sun); }
+  .cal-grid:not(.fri-sun-mode) .cal-dow:nth-child(7n){ border-right:none; }
+  .cal-grid.fri-sun-mode .cal-dow:nth-child(3n){ border-right:none; }
+
+  .cal-cell { position:relative; min-height:var(--cal-min-h); min-width:0; border-right:1px solid var(--border); border-bottom:1px solid var(--border); padding:var(--cal-pad); background:#fff; cursor:pointer; display:flex; flex-direction:column; gap:2px; user-select:none; overflow:hidden; }
+  .cal-grid:not(.fri-sun-mode) .cal-cell:nth-child(7n){ border-right:none; }
+  .cal-grid.fri-sun-mode .cal-cell:nth-child(3n){ border-right:none; }
   .cal-cell:hover { background:#f8fafc; }
   .cal-cell.drag-over { background:#eff6ff; outline:2px dashed var(--primary); outline-offset:-2px; }
   .cal-cell.other { background:#f8fafc; color:#94a3b8; }
@@ -66,15 +72,17 @@
   .cal-cell.today .cal-date-num { background:var(--primary); color:#fff; border-radius:999px; padding:1px 6px; }
   .cal-cell.sun .cal-date-num, .cal-cell.red-holiday .cal-date-num { color:var(--sun); font-weight:800; }
   .cal-cell.sat:not(.red-holiday) .cal-date-num { color:var(--sat); }
-  .cal-date-row { display:flex; align-items:center; justify-content:space-between; gap:2px; font-size:12.5px; font-weight:700; }
-  .cal-holiday-lbl { font-size:10px; color:var(--sun); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .cal-dday { font-size:10px; background:#fef3c7; color:#92400e; padding:0 5px; border-radius:4px; font-weight:700; }
-  .cal-kw { display:flex; align-items:center; gap:4px; font-size:11.5px; font-weight:700; padding:2px 5px; border-radius:5px; background:var(--surface); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:grab; }
+  .cal-date-row { display:flex; align-items:center; justify-content:space-between; gap:2px; font-size:var(--cal-date-fs); font-weight:700; min-width:0; }
+  .cal-date-num { flex-shrink:0; }
+  .cal-holiday-lbl { font-size:10px; color:var(--sun); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  .cal-dday { font-size:10px; background:#fef3c7; color:#92400e; padding:0 4px; border-radius:4px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:54px; }
+  .cal-kw { display:flex; align-items:center; gap:3px; font-size:var(--cal-kw-fs); font-weight:700; padding:2px 4px; border-radius:5px; background:var(--surface); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:grab; min-width:0; }
+  .cal-kw span:last-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .cal-kw.holiday-kw { background:#fef2f2; color:#dc2626; }
   .dot { width:6px; height:6px; border-radius:50%; flex-shrink:0; }
 
-  .vac-ribbon-wrap { display:flex; flex-direction:column; gap:2px; margin:1px 0; }
-  .vac-ribbon { height:14px; border-radius:4px; font-size:10px; font-weight:700; display:flex; align-items:center; padding:0 5px; opacity:0.72; }
+  .vac-ribbon-wrap { display:flex; flex-direction:column; gap:2px; margin:1px 0; min-width:0; }
+  .vac-ribbon { height:14px; border-radius:4px; font-size:10px; font-weight:700; display:flex; align-items:center; padding:0 4px; opacity:0.78; min-width:0; }
   .vac-ribbon.summer { background:rgba(14,165,233,0.15); border:1px solid rgba(14,165,233,0.35); color:#0369a1; }
   .vac-ribbon.winter { background:rgba(139,92,246,0.15); border:1px solid rgba(139,92,246,0.35); color:#6d28d9; }
   .vac-ribbon.child-only { background:rgba(16,185,129,0.15); border:1px solid rgba(16,185,129,0.35); color:#047857; }
@@ -83,6 +91,15 @@
   .vac-ribbon-tag { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .multi-select-bar { display:none; align-items:center; justify-content:space-between; gap:8px; padding:8px 14px; background:#eff6ff; border-bottom:1px solid #bfdbfe; font-size:12px; flex-wrap:wrap; }
   .multi-select-bar.active { display:flex; }
+
+  @media(max-width:640px){
+    header { padding:9px 12px; }
+    .container { padding:10px 10px 48px; }
+    .box-head { padding:8px 10px; }
+    .cal-cell { padding:3px 3px; }
+    .cal-dday, .cal-holiday-lbl { display:none; }
+    .cal-grid.fri-sun-mode .cal-dday, .cal-grid.fri-sun-mode .cal-holiday-lbl { display:inline-block; }
+  }
 
   .right-panel-wrap { display:none; }
   .right-panel-wrap.active { display:block; }
@@ -95,7 +112,6 @@
   .sched-detail { display:none; margin-top:7px; padding-top:7px; border-top:1px dashed var(--border); font-size:12.5px; color:#334155; white-space:pre-wrap; }
   .sched-item.open .sched-detail { display:block; }
 
-  /* 자녀 한 칸, 아내 한 칸 풀폭 세로 한 칸씩 차지 */
   .stack-rows-wrap { display:flex; flex-direction:column; border-top:1px solid var(--border); }
   .full-row-card { padding:11px 14px; border-bottom:1px solid var(--border); cursor:pointer; background:#fff; }
   .full-row-card:last-child { border-bottom:none; }
@@ -121,7 +137,6 @@
   .card { border:1px solid var(--border); border-radius:9px; background:#fff; }
   .counsel-done-txt { text-decoration:line-through; color:var(--muted); }
 
-  /* 학기말 감축기·전담 마무리 맨 아래 접기/펴기 */
   details.fold-box { border:1px solid #fcd34d; border-radius:9px; background:#fffbeb; overflow:hidden; margin-top:4px; }
   details.fold-box > summary { list-style:none; cursor:pointer; padding:11px 14px; font-weight:800; color:#92400e; display:flex; align-items:center; justify-content:space-between; }
   details.fold-box > summary::-webkit-details-marker { display:none; }
@@ -212,6 +227,12 @@
           <button class="sm chip-btn" id="btn-multi-mode" onclick="toggleMultiSelectMode()">☑️ 여러 날 선택</button>
         </div>
         <div class="row">
+          <button type="button" class="sm" onclick="adjustCalScale(-1)" title="달력 크기 축소">A-</button>
+          <button type="button" class="sm" id="btn-cal-scale" onclick="resetCalScale()" title="달력 기본 크기">100%</button>
+          <button type="button" class="sm" onclick="adjustCalScale(1)" title="달력 크기 확대">A+</button>
+          <button type="button" class="sm chip-btn" id="btn-col-mode" onclick="toggleCalColMode()">금·토·일 보기</button>
+        </div>
+        <div class="row">
           <input type="text" id="filter-cat" list="filter-cat-datalist" placeholder="구분 필터(직접입력)" style="width:130px; padding:4px 8px; font-size:12px;" onchange="renderCalendar()" />
           <datalist id="filter-cat-datalist">
             <option value="ALL"></option><option value="업무"></option><option value="회의"></option>
@@ -266,7 +287,6 @@
           </div>
           <div class="sched-list" id="sel-sched-list"></div>
 
-          <!-- 자녀 한 칸, 아내 한 칸 각각 풀폭 세로 한 칸씩 차지 -->
           <div class="stack-rows-wrap">
             <div class="full-row-card" onclick="switchNavTab('child')">
               <div class="full-row-head"><span>🎒 자녀</span><span style="font-size:11.5px; color:var(--primary);">자녀 시간표·방학 ▶</span></div>
@@ -301,7 +321,7 @@
         </div>
       </div>
 
-      <!-- 2. 업무 탭 (선택일 연동 · 구분 드롭다운: 업무, 회의, 가정, 기타(직접입력) · 시간과 장소) -->
+      <!-- 2. 업무 탭 -->
       <div id="panel-work" class="right-panel-wrap box">
         <div class="box-head">
           <strong>💼 업무 · 회의 일정 (시간 · 장소)</strong>
@@ -356,7 +376,7 @@
         </div>
       </div>
 
-      <!-- 3. 중요 메모 (드롭다운: 업무·학급·가정·기타(직접입력)) -->
+      <!-- 3. 중요 메모 -->
       <div id="panel-memo" class="right-panel-wrap box">
         <div class="box-head">
           <strong>📌 중요 메모</strong>
@@ -497,7 +517,7 @@
         </div>
       </div>
 
-      <!-- 5. 일정변동 (과목/구분 없음 · 월일(요일) · 매주반복·요일 한줄 · 넓은 비고칸) -->
+      <!-- 5. 일정변동 -->
       <div id="panel-sub" class="right-panel-wrap box">
         <div class="box-head">
           <strong>🔄 일정변동 (월-일 요일 · 매주 반복 · 비고)</strong>
@@ -527,7 +547,7 @@
         </div>
       </div>
 
-      <!-- 6. 학사일정 (학기말 감축기·전담 마무리는 가장 아랫쪽에 접기/펴기) -->
+      <!-- 6. 학사일정 -->
       <div id="panel-acad" class="right-panel-wrap box">
         <div class="box-head">
           <strong>📅 학사일정 · 방학 · 종업 교시</strong>
@@ -569,7 +589,6 @@
             </div>
           </div>
 
-          <!-- 가장 아랫쪽 접기/펴기 상자 -->
           <details class="fold-box" id="cut-fold-box">
             <summary onclick="setTimeout(syncCutFoldIcon, 0)">
               <span>✂️ 학기말 감축기 · 전담 마무리 (방학 시작 전날까지만 적용)</span>
@@ -653,7 +672,7 @@
         <div id="trip-detail-wrap" style="padding:14px; display:flex; flex-direction:column; gap:10px;"></div>
       </div>
 
-      <!-- 9. 자녀 시간표 & 시정표 (해당 탭 선택 시 표시 · 교시 수정/행 이동 시 시간 함께 이동) -->
+      <!-- 9. 자녀 시간표 & 시정표 -->
       <div id="panel-child" class="right-panel-wrap box">
         <div class="box-head">
           <strong>🎒 자녀 시정표 · 시간표 · 방과후 · 학원</strong>
@@ -717,7 +736,7 @@
         </div>
       </div>
 
-      <!-- 10. 아내 전담 시간표·시정표 & 방학 (해당 탭 선택 시 표시 · 교시 수정/행 이동 시 시간 함께 이동) -->
+      <!-- 10. 아내 전담 시간표·시정표 & 방학 -->
       <div id="panel-wife" class="right-panel-wrap box">
         <div class="box-head">
           <strong>👩‍🏫 아내 전담 시간표 · 시정표 · 방학</strong>
@@ -769,7 +788,7 @@
         </div>
       </div>
 
-      <!-- 11. 학년시간표·시정표 (해당 탭 선택 시 표시 · 교시 수정/행 이동 시 시간 함께 이동) -->
+      <!-- 11. 학년시간표·시정표 -->
       <div id="panel-grade" class="right-panel-wrap box">
         <div class="box-head">
           <strong>🏫 학년시간표 · 시정표</strong>
@@ -964,11 +983,10 @@
       <button class="sm" onclick="closeModal('modal-guide')">✕</button>
     </div>
     <div style="font-size:13px; display:flex; flex-direction:column; gap:8px; line-height:1.55;">
-      <p><strong>1. 상단 탭 이름 수정:</strong> 각 탭의 <code>✎</code> 아이콘이나 <code>⚙️ 설정</code>에서 상단 탭 이름을 자유롭게 바꿀 수 있습니다.</p>
-      <p><strong>2. 시간표·시정표 & 교시/행 이동:</strong> 자녀·아내·학년 시간표는 해당 탭을 선택했을 때만 표시되며, 행을 <code>▲</code>/<code>▼</code>로 옮기거나 <strong>교시 번호를 수정</strong>하면 해당 행의 <strong>시정표 시간도 함께 이동</strong>합니다.</p>
-      <p><strong>3. 업무 탭:</strong> 달력 날짜를 클릭하고 <code>업무</code> 탭에 가면 해당 날짜가 자동 반영되며, <code>업무 · 회의 · 가정 · 기타(직접입력)</code> 드롭다운과 함께 시간·장소를 기록할 수 있습니다.</p>
-      <p><strong>4. 일정변동:</strong> 날짜는 <code>월-일(요일)</code>로 표시되며, <code>매주 반복</code>과 <code>월~금</code> 요일 체크가 한 줄에 배치되어 있고 비고칸을 넓게 제공합니다.</p>
-      <p><strong>5. 중요 메모 & 학기말 감축기:</strong> 중요 메모는 <code>업무 · 학급 · 가정 · 기타(직접입력)</code> 드롭다운으로 선택하며, 학기말 감축기·전담 마무리는 학사일정 탭 맨 아래에서 접고 펼칠 수 있습니다.</p>
+      <p><strong>1. 모바일 달력 크기 및 금·토·일 보기:</strong> 달력 상단의 <code>A-</code> · <code>100%</code> · <code>A+</code>로 칸 높이와 글자 크기를 조절하고, <code>금·토·일 보기</code> 버튼으로 금요일~일요일 칸을 넓게 볼 수 있습니다.</p>
+      <p><strong>2. 상단 탭 이름 수정:</strong> 각 탭의 <code>✎</code> 아이콘이나 <code>⚙️ 설정</code>에서 상단 탭 이름을 자유롭게 바꿀 수 있습니다.</p>
+      <p><strong>3. 시간표·시정표 & 교시/행 이동:</strong> 행을 <code>▲</code>/<code>▼</code>로 옮기거나 <strong>교시 번호를 수정</strong>하면 해당 행의 <strong>시정표 시간도 함께 이동</strong>합니다.</p>
+      <p><strong>4. 업무 탭 & 일정변동:</strong> 업무 탭은 <code>업무 · 회의 · 가정 · 기타(직접입력)</code>과 시간·장소를 지원하며, 일정변동은 <code>월-일(요일)</code>과 <code>매주 반복·요일</code> 한 줄 배치 및 넓은 비고칸을 제공합니다.</p>
     </div>
   </div>
 </div>
@@ -976,7 +994,7 @@
 <script>
 const DEFAULT_FB_URL = 'https://class-calendar-a0279-default-rtdb.asia-southeast1.firebasedatabase.app';
 const DEFAULT_FB_PATH = 'schoolFamilyCalendar/main';
-const STORAGE_KEY = 'edu_family_calendar_v5';
+const STORAGE_KEY = 'edu_family_calendar_v6';
 const KOREAN_HOLIDAYS = {
   '2026-01-01':'신정','2026-02-16':'설날연휴','2026-02-17':'설날','2026-02-18':'설날연휴',
   '2026-03-01':'삼일절','2026-03-02':'대체공휴일','2026-05-05':'어린이날','2026-05-24':'부처님오신날',
@@ -1092,7 +1110,9 @@ function defaultState(){
     settings:{
       className:'3학년 1반', childName:'자녀', wifeName:'아내',
       firebaseUrl:DEFAULT_FB_URL, firebasePath:DEFAULT_FB_PATH,
-      tabLabels:{...DEFAULT_TAB_LABELS}
+      tabLabels:{...DEFAULT_TAB_LABELS},
+      calScaleStep: 0,
+      calColMode: '7day'
     },
     ddays:[
       {id:'dd1', title:'여름방학', date:`${y}-07-24`},
@@ -1177,7 +1197,7 @@ let lastSavedAt = 0;
 function loadInitialState(){
   const base = defaultState();
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('edu_family_calendar_v5');
     if(!raw) return base;
     const p = JSON.parse(raw);
     return {
@@ -1278,7 +1298,58 @@ async function fetchFromFirebase(force=false){
   }
 }
 
-/* 시간표: 행 이동 시 시간(time) 함께 이동 + 교시 번호 수정 시 해당 교시 시간도 함께 이동 */
+/* 달력 크기 조절 & 금·토·일 보기 */
+const CAL_SCALE_PRESETS = [
+  {pct:'80%', minH:'68px', dateFs:'10.5px', kwFs:'9.5px', pad:'2px 2px', maxKw:2},
+  {pct:'90%', minH:'82px', dateFs:'11.5px', kwFs:'10.5px', pad:'3px 3px', maxKw:2},
+  {pct:'100%', minH:'98px', dateFs:'12.5px', kwFs:'11.5px', pad:'5px 6px', maxKw:3},
+  {pct:'115%', minH:'116px', dateFs:'13.5px', kwFs:'12.5px', pad:'6px 7px', maxKw:4},
+  {pct:'130%', minH:'136px', dateFs:'15px', kwFs:'13.5px', pad:'7px 8px', maxKw:5}
+];
+function getCalScalePreset(){
+  const idx = Number(state.settings?.calScaleStep ?? 0);
+  const clamped = Math.max(-2, Math.min(2, idx));
+  return CAL_SCALE_PRESETS[clamped + 2];
+}
+function applyCalScaleStyle(){
+  const p = getCalScalePreset();
+  const root = document.documentElement.style;
+  root.setProperty('--cal-min-h', p.minH);
+  root.setProperty('--cal-date-fs', p.dateFs);
+  root.setProperty('--cal-kw-fs', p.kwFs);
+  root.setProperty('--cal-pad', p.pad);
+  const lbl = document.getElementById('btn-cal-scale');
+  if(lbl) lbl.textContent = p.pct;
+}
+function adjustCalScale(delta){
+  const cur = Number(state.settings?.calScaleStep ?? 0);
+  state.settings.calScaleStep = Math.max(-2, Math.min(2, cur + delta));
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  applyCalScaleStyle();
+  renderCalendar();
+}
+function resetCalScale(){
+  state.settings.calScaleStep = 0;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  applyCalScaleStyle();
+  renderCalendar();
+}
+function toggleCalColMode(){
+  state.settings.calColMode = state.settings.calColMode === 'fri-sun' ? '7day' : 'fri-sun';
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  syncCalColModeBtn();
+  renderCalendar();
+}
+function syncCalColModeBtn(){
+  const isFriSun = state.settings?.calColMode === 'fri-sun';
+  const btn = document.getElementById('btn-col-mode');
+  if(btn){
+    btn.classList.toggle('active', isFriSun);
+    btn.textContent = isFriSun ? '7일 전체 보기' : '금·토·일 보기';
+  }
+}
+
+/* 시간표: 행 이동 시 시간 함께 이동 + 교시 번호 수정 시 해당 교시 시간도 함께 이동 */
 function renumberPeriods(arr){
   arr.forEach((row, i)=>{ row.period = i + 1; });
 }
@@ -1549,6 +1620,8 @@ function saveBatchEvent(){
 }
 
 function renderCalendar(){
+  applyCalScaleStyle();
+  syncCalColModeBtn();
   const y = currentMonth.getFullYear(), m = currentMonth.getMonth();
   document.getElementById('cal-title').textContent = `${y}년 ${m+1}월`;
   const grid = document.getElementById('cal-grid');
@@ -1558,20 +1631,31 @@ function renderCalendar(){
   }
   grid.style.display='grid'; listView.style.display='none';
 
+  const isFriSun = state.settings?.calColMode === 'fri-sun';
+  grid.classList.toggle('fri-sun-mode', isFriSun);
+
   const firstDow = new Date(y,m,1).getDay();
   const lastDate = new Date(y,m+1,0).getDate();
   const prevLastDate = new Date(y,m,0).getDate();
   const todayStr = toYMD(new Date());
+  const preset = getCalScalePreset();
 
-  let html = DAYS_KO.map(d=>`<div class="cal-dow">${d}</div>`).join('');
+  const dows = isFriSun ? ['금','토','일'] : DAYS_KO;
+  let html = dows.map(d=>{
+    const cls = d==='토' ? 'cal-dow col-sat' : d==='일' ? 'cal-dow col-sun' : 'cal-dow';
+    return `<div class="${cls}">${d}</div>`;
+  }).join('');
+
   for(let i=0;i<42;i++){
     let cellDate, isOther=false;
     if(i<firstDow){ cellDate=new Date(y,m-1,prevLastDate-firstDow+1+i); isOther=true; }
     else if(i<firstDow+lastDate){ cellDate=new Date(y,m,i-firstDow+1); }
     else { cellDate=new Date(y,m+1,i-firstDow-lastDate+1); isOther=true; }
 
-    const ymd = toYMD(cellDate);
     const dow = cellDate.getDay();
+    if(isFriSun && dow!==5 && dow!==6 && dow!==0) continue;
+
+    const ymd = toYMD(cellDate);
     const holName = KOREAN_HOLIDAYS[ymd] || '';
     const dday = state.ddays.find(x=>x.date===ymd);
     const evs = getEventsOnDate(ymd);
@@ -1589,19 +1673,20 @@ function renderCalendar(){
     let ribbons = '';
     if(vac.schoolSummer) ribbons += `<div class="vac-ribbon summer"><span class="vac-ribbon-tag">🏖️ 여름방학</span></div>`;
     if(vac.schoolWinter) ribbons += `<div class="vac-ribbon winter"><span class="vac-ribbon-tag">❄️ 겨울방학</span></div>`;
-    if(vac.childSummer && !vac.schoolSummer) ribbons += `<div class="vac-ribbon child-only"><span class="vac-ribbon-tag">🎒 자녀 여름방학</span></div>`;
-    if(vac.childWinter && !vac.schoolWinter) ribbons += `<div class="vac-ribbon child-only"><span class="vac-ribbon-tag">🎒 자녀 겨울방학</span></div>`;
-    if(vac.wifeSummer && !vac.schoolSummer) ribbons += `<div class="vac-ribbon wife-only"><span class="vac-ribbon-tag">👩‍🏫 아내 여름방학</span></div>`;
-    if(vac.wifeWinter && !vac.schoolWinter) ribbons += `<div class="vac-ribbon wife-only"><span class="vac-ribbon-tag">👩‍🏫 아내 겨울방학</span></div>`;
-    if(vac.isCut) ribbons += `<div class="vac-ribbon cut-ribbon"><span class="vac-ribbon-tag">✂️ 감축·마무리</span></div>`;
+    if(vac.childSummer && !vac.schoolSummer) ribbons += `<div class="vac-ribbon child-only"><span class="vac-ribbon-tag">🎒 자녀 여름</span></div>`;
+    if(vac.childWinter && !vac.schoolWinter) ribbons += `<div class="vac-ribbon child-only"><span class="vac-ribbon-tag">🎒 자녀 겨울</span></div>`;
+    if(vac.wifeSummer && !vac.schoolSummer) ribbons += `<div class="vac-ribbon wife-only"><span class="vac-ribbon-tag">👩‍🏫 아내 여름</span></div>`;
+    if(vac.wifeWinter && !vac.schoolWinter) ribbons += `<div class="vac-ribbon wife-only"><span class="vac-ribbon-tag">👩‍🏫 아내 겨울</span></div>`;
+    if(vac.isCut) ribbons += `<div class="vac-ribbon cut-ribbon"><span class="vac-ribbon-tag">✂️ 감축</span></div>`;
 
     let kwHtml = '';
     if(holName) kwHtml += `<div class="cal-kw holiday-kw" title="${escapeHtml(holName)}">🇰🇷 ${escapeHtml(holName)}</div>`;
-    evs.slice(0,3).forEach(ev=>{
+    const maxKw = isFriSun ? Math.max(preset.maxKw, 4) : preset.maxKw;
+    evs.slice(0,maxKw).forEach(ev=>{
       const draggableAttr = (ev.isWorkMeeting || ev.isSub) ? '' : `draggable="true" ondragstart="onEventDragStart(event,'${ev.id}')"`;
       kwHtml += `<div class="cal-kw" ${draggableAttr} onclick="event.stopPropagation(); selectDate('${ymd}'); toggleEventExpand('${ev.id}')" title="${escapeHtml(ev.title)}"><span class="dot" style="background:${ev.color||'#2563eb'}"></span><span>${escapeHtml(ev.title)}</span></div>`;
     });
-    if(evs.length>3) kwHtml += `<div style="font-size:10px; color:var(--muted); font-weight:700;">+${evs.length-3}건 더</div>`;
+    if(evs.length>maxKw) kwHtml += `<div style="font-size:10px; color:var(--muted); font-weight:700;">+${evs.length-maxKw}건</div>`;
 
     html += `<div class="${classes.join(' ')}" data-ymd="${ymd}" onclick="handleCalCellClick('${ymd}')" ondragover="onCalDragOver(event)" ondragleave="onCalDragLeave(event)" ondrop="onCalDrop(event,'${ymd}')">
       <div class="cal-date-row">
@@ -1755,7 +1840,6 @@ function renderDayPanel(){
   }
   listEl.innerHTML = html;
 
-  /* 자녀 한 칸, 아내 한 칸 각각 풀폭 세로 한 칸씩 차지 */
   const vac = getVacationInfoOnDate(selectedDate);
   const dow = parseYMD(selectedDate).getDay();
   const colMap = {1:'mon', 2:'tue', 3:'wed', 4:'thu', 5:'fri'};
@@ -1961,7 +2045,7 @@ function carryOverTodos(){
   persistState(); renderTodos(); renderDayPanel();
 }
 
-/* 업무 탭: 구분 드롭다운(업무, 회의, 가정, 기타(직접입력)) + 시간과 장소 */
+/* 업무 탭 */
 function onWorkTypeSelectChange(){
   const sel = document.getElementById('wm-type-select');
   const inp = document.getElementById('wm-type-custom');
@@ -2054,7 +2138,7 @@ function handleRowWorkTypeChange(idx, selectEl){
   renderWorkMeetingsTab(); renderCalendar(); renderDayPanel();
 }
 
-/* 중요 메모: 드롭다운(업무·학급·가정·기타/직접입력) */
+/* 중요 메모 */
 function onMemoSelectChange(kind){
   const sel = document.getElementById(kind==='cat' ? 'memo-cat-select' : 'memo-pin-select');
   const inp = document.getElementById(kind==='cat' ? 'memo-cat-custom' : 'memo-pin-custom');
@@ -2282,7 +2366,7 @@ function exportAttendanceExcel(){
   downloadExcelFromRows('출결현황.xlsx', '출결', [['학생','구분','시작일','종료일','사유'], ...state.attendance.map(r=>[r.student,r.type,r.startDate,r.endDate,r.reason||''])]);
 }
 
-/* 일정변동: 과목/구분 없음 · 월-일(요일) · 매주반복·요일 한 줄 · 넓은 비고칸 */
+/* 일정변동 */
 function renderSubTab(){
   const tbody = document.getElementById('sub-list-body');
   if(!tbody) return;
@@ -2368,7 +2452,7 @@ async function handleSubPDF(ev){
   ev.target.value='';
 }
 
-/* 학사일정: 학기말 감축기·전담 마무리는 가장 아랫쪽에 접기/펴기 */
+/* 학사일정 */
 function syncCutFoldIcon(){
   const box = document.getElementById('cut-fold-box');
   const ind = document.getElementById('cut-fold-indicator');
@@ -2611,7 +2695,7 @@ async function handleTripPDF(ev){
   ev.target.value='';
 }
 
-/* 공통 시간표 테이블 빌더: 행 이동 시 시간 이동 + 교시 번호 변경 시 시간 이동 */
+/* 공통 시간표 테이블 빌더 */
 function buildTimetableRowsHtml(arr, stateKey, onAfterChangeFn){
   return (arr||[]).map((r,idx)=>`<tr>
     <td>
@@ -2913,6 +2997,8 @@ function checkYearEndBackupBanner(){
 }
 function renderAll(){
   document.getElementById('hdr-class').textContent = state.settings.className || '3학년 1반';
+  applyCalScaleStyle();
+  syncCalColModeBtn();
   renderNavTabs();
   renderTopDdays();
   renderCalendar();
