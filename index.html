@@ -9,122 +9,134 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
   :root {
-    --bg:#ffffff; --surface:#f8fafc; --border:#cbd5e1; --border-strong:#94a3b8;
-    --text:#0f172a; --muted:#64748b; --primary:#2563eb; --primary-soft:#eff6ff;
-    --teal:#0d9488; --teal-soft:#f0fdfa; --amber:#d97706; --amber-soft:#fffbeb;
+    --bg:#f8fafc; --card:#ffffff; --surface:#f1f5f9; --border:#cbd5e1; --border-strong:#94a3b8;
+    --text:#0f172a; --muted:#475569; --primary:#2563eb; --primary-soft:#eff6ff;
+    --teal:#0f766e; --teal-soft:#f0fdfa; --amber:#b45309; --amber-soft:#fffbeb;
     --danger:#dc2626; --danger-soft:#fef2f2; --sat:#2563eb; --sun:#dc2626;
   }
   * { box-sizing:border-box; margin:0; padding:0; }
-  body { font-family:'Pretendard',-apple-system,'Malgun Gothic',sans-serif; background:var(--bg); color:var(--text); font-size:13.5px; line-height:1.45; }
-  header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:10px 16px; border-bottom:1.5px solid var(--border-strong); background:#fff; position:sticky; top:0; z-index:30; }
-  .row { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
-  .app-title { font-size:16px; font-weight:800; }
-  .badge { background:var(--primary-soft); color:var(--primary); border:1px solid #bfdbfe; padding:2px 8px; border-radius:6px; font-weight:700; font-size:12px; }
-  .sync-badge { font-size:11px; padding:2px 7px; border-radius:999px; border:1px solid var(--border); color:var(--muted); cursor:pointer; }
-  .sync-badge.online { background:#ecfdf5; color:#059669; border-color:#a7f3d0; }
+  body { font-family:'Pretendard',-apple-system,'Malgun Gothic',sans-serif; background:var(--bg); color:var(--text); font-size:14px; line-height:1.5; }
+  header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:11px 18px; border-bottom:1px solid var(--border); background:#fff; position:sticky; top:0; z-index:30; }
+  .row { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
+  .app-title { font-size:16.5px; font-weight:800; letter-spacing:-0.01em; }
+  .badge { background:var(--primary-soft); color:var(--primary); border:1px solid #bfdbfe; padding:2px 9px; border-radius:999px; font-weight:700; font-size:12px; }
+  .sync-badge { font-size:11.5px; padding:2px 8px; border-radius:999px; border:1px solid var(--border); color:var(--muted); cursor:pointer; background:#fff; }
+  .sync-badge.online { background:#ecfdf5; color:#047857; border-color:#a7f3d0; }
   .sync-badge.error { background:#fef2f2; color:#dc2626; border-color:#fecaca; }
-  button, select, input, textarea { font-family:inherit; font-size:13px; border:1px solid var(--border); border-radius:6px; padding:5px 9px; background:#fff; color:var(--text); }
+  button, select, input, textarea { font-family:inherit; font-size:13px; border:1px solid var(--border); border-radius:7px; padding:6px 10px; background:#fff; color:var(--text); transition:border-color 0.15s, background 0.15s; }
   button { cursor:pointer; font-weight:600; }
   button:hover { background:var(--surface); border-color:var(--border-strong); }
   button.primary { background:var(--primary); color:#fff; border-color:var(--primary); }
   button.primary:hover { background:#1d4ed8; }
   button.danger { background:var(--danger-soft); color:var(--danger); border-color:#fecaca; }
   button.danger:hover { background:#fee2e2; }
-  button.sm { padding:3px 7px; font-size:12px; }
+  button.sm { padding:4px 8px; font-size:12px; }
   button.chip-btn.active { background:var(--primary); color:#fff; border-color:var(--primary); }
-  #backup-banner { display:none; background:#fffbeb; border-bottom:1px solid #fcd34d; color:#92400e; padding:8px 16px; align-items:center; justify-content:space-between; gap:8px; }
-  .nav-tabs { display:flex; align-items:center; gap:4px; padding:8px 16px 0; border-bottom:1px solid var(--border); background:#fff; overflow-x:auto; }
-  .nav-tab { display:inline-flex; align-items:center; gap:5px; padding:7px 11px; border:1px solid transparent; border-bottom:none; border-radius:8px 8px 0 0; background:transparent; color:var(--muted); font-weight:700; white-space:nowrap; }
-  .nav-tab.active { background:#fff; color:var(--primary); border-color:var(--border); border-bottom:2px solid #fff; margin-bottom:-1px; }
-  .container { max-width:1440px; margin:0 auto; padding:12px 16px 48px; }
-  .top-dday-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 12px; margin-bottom:12px; border:1px solid #bfdbfe; background:#f8fbff; border-radius:8px; flex-wrap:wrap; }
-  .dday-chip { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:999px; background:#fff; border:1px solid #93c5fd; font-size:12px; font-weight:700; color:#1e40af; }
-  .main-grid { display:grid; grid-template-columns:1.25fr 1fr; gap:16px; align-items:start; }
-  @media(max-width:1024px){ .main-grid { grid-template-columns:1fr; } }
-  .below-cal-section { margin-top:16px; display:flex; flex-direction:column; gap:14px; }
-  .box { border:1px solid var(--border-strong); border-radius:8px; background:#fff; overflow:hidden; }
-  .box-head { display:flex; align-items:center; justify-content:space-between; padding:9px 12px; border-bottom:1px solid var(--border); gap:6px; flex-wrap:wrap; }
+  #backup-banner { display:none; background:#fffbeb; border-bottom:1px solid #fcd34d; color:#92400e; padding:8px 18px; align-items:center; justify-content:space-between; gap:8px; }
+
+  .nav-tabs { display:flex; align-items:center; gap:5px; padding:9px 18px 0; border-bottom:1px solid var(--border); background:#fff; overflow-x:auto; }
+  .nav-tab-item { display:inline-flex; align-items:center; gap:4px; padding:7px 10px; border:1px solid transparent; border-bottom:none; border-radius:8px 8px 0 0; background:var(--surface); color:var(--muted); font-weight:700; white-space:nowrap; }
+  .nav-tab-item.active { background:#fff; color:var(--primary); border-color:var(--border); border-bottom:2px solid #fff; margin-bottom:-1px; }
+  .nav-tab-btn { border:none; background:transparent; color:inherit; font-weight:700; padding:0 2px; }
+  .nav-tab-btn:hover { background:transparent; }
+  .tab-edit-icon { border:none; background:transparent; color:#94a3b8; font-size:11px; padding:1px 3px; border-radius:4px; }
+  .tab-edit-icon:hover { color:var(--primary); background:var(--primary-soft); }
+
+  .container { max-width:1440px; margin:0 auto; padding:14px 18px 56px; }
+  .top-dday-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 14px; margin-bottom:14px; border:1px solid #bfdbfe; background:#f8fbff; border-radius:10px; flex-wrap:wrap; }
+  .dday-chip { display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:999px; background:#fff; border:1px solid #93c5fd; font-size:12px; font-weight:700; color:#1e40af; }
+
+  .main-grid { display:grid; grid-template-columns:1.22fr 1fr; gap:18px; align-items:start; }
+  @media(max-width:1060px){ .main-grid { grid-template-columns:1fr; } }
+
+  .box { border:1px solid var(--border); border-radius:10px; background:var(--card); box-shadow:0 1px 3px rgba(15,23,42,0.04); overflow:hidden; }
+  .box-head { display:flex; align-items:center; justify-content:space-between; padding:10px 14px; border-bottom:1px solid var(--border); background:#fff; gap:8px; flex-wrap:wrap; }
+
   .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); }
-  .cal-dow { text-align:center; padding:6px 2px; font-weight:700; font-size:12px; border-bottom:1px solid var(--border); border-right:1px solid var(--border); background:var(--surface); }
+  .cal-dow { text-align:center; padding:7px 2px; font-weight:800; font-size:12px; border-bottom:1px solid var(--border); border-right:1px solid var(--border); background:var(--surface); }
   .cal-dow:nth-child(7n){ border-right:none; color:var(--sat); }
   .cal-dow:nth-child(7n+1){ color:var(--sun); }
-  .cal-cell { position:relative; min-height:94px; border-right:1px solid var(--border); border-bottom:1px solid var(--border); padding:4px 5px; background:#fff; cursor:pointer; display:flex; flex-direction:column; gap:3px; user-select:none; }
+  .cal-cell { position:relative; min-height:98px; border-right:1px solid var(--border); border-bottom:1px solid var(--border); padding:5px 6px; background:#fff; cursor:pointer; display:flex; flex-direction:column; gap:3px; user-select:none; }
   .cal-cell:nth-child(7n){ border-right:none; }
   .cal-cell:hover { background:#f8fafc; }
   .cal-cell.drag-over { background:#eff6ff; outline:2px dashed var(--primary); outline-offset:-2px; }
-  .cal-cell.other { background:#fafafa; color:#94a3b8; }
+  .cal-cell.other { background:#f8fafc; color:#94a3b8; }
   .cal-cell.selected { outline:2px solid var(--primary); outline-offset:-2px; background:#f8fbff; }
   .cal-cell.multi-selected { background:#eff6ff; box-shadow:inset 0 0 0 2px #3b82f6; }
   .cal-cell.today .cal-date-num { background:var(--primary); color:#fff; border-radius:999px; padding:1px 6px; }
   .cal-cell.sun .cal-date-num, .cal-cell.red-holiday .cal-date-num { color:var(--sun); font-weight:800; }
   .cal-cell.sat:not(.red-holiday) .cal-date-num { color:var(--sat); }
-  .cal-date-row { display:flex; align-items:center; justify-content:space-between; gap:2px; font-size:12px; font-weight:700; }
+  .cal-date-row { display:flex; align-items:center; justify-content:space-between; gap:2px; font-size:12.5px; font-weight:700; }
   .cal-holiday-lbl { font-size:10px; color:var(--sun); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .cal-dday { font-size:10px; background:#fef3c7; color:#92400e; padding:0 4px; border-radius:4px; font-weight:700; }
-  .cal-kw { display:flex; align-items:center; gap:3px; font-size:11px; font-weight:700; padding:1px 4px; border-radius:4px; background:#f1f5f9; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:grab; }
+  .cal-dday { font-size:10px; background:#fef3c7; color:#92400e; padding:0 5px; border-radius:4px; font-weight:700; }
+  .cal-kw { display:flex; align-items:center; gap:4px; font-size:11.5px; font-weight:700; padding:2px 5px; border-radius:5px; background:var(--surface); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:grab; }
   .cal-kw.holiday-kw { background:#fef2f2; color:#dc2626; }
   .dot { width:6px; height:6px; border-radius:50%; flex-shrink:0; }
+
   .vac-ribbon-wrap { display:flex; flex-direction:column; gap:2px; margin:1px 0; }
-  .vac-ribbon { height:13px; border-radius:4px; font-size:10px; font-weight:700; display:flex; align-items:center; padding:0 4px; opacity:0.65; }
-  .vac-ribbon.summer { background:rgba(14,165,233,0.16); border:1px solid rgba(14,165,233,0.35); color:#0369a1; }
-  .vac-ribbon.winter { background:rgba(139,92,246,0.16); border:1px solid rgba(139,92,246,0.35); color:#6d28d9; }
-  .vac-ribbon.child-only { background:rgba(16,185,129,0.16); border:1px solid rgba(16,185,129,0.35); color:#047857; }
-  .vac-ribbon.wife-only { background:rgba(245,158,11,0.16); border:1px solid rgba(245,158,11,0.35); color:#b45309; }
-  .vac-ribbon.cut-ribbon { background:rgba(244,63,94,0.14); border:1px dashed rgba(225,29,72,0.4); color:#be123c; }
+  .vac-ribbon { height:14px; border-radius:4px; font-size:10px; font-weight:700; display:flex; align-items:center; padding:0 5px; opacity:0.72; }
+  .vac-ribbon.summer { background:rgba(14,165,233,0.15); border:1px solid rgba(14,165,233,0.35); color:#0369a1; }
+  .vac-ribbon.winter { background:rgba(139,92,246,0.15); border:1px solid rgba(139,92,246,0.35); color:#6d28d9; }
+  .vac-ribbon.child-only { background:rgba(16,185,129,0.15); border:1px solid rgba(16,185,129,0.35); color:#047857; }
+  .vac-ribbon.wife-only { background:rgba(245,158,11,0.15); border:1px solid rgba(245,158,11,0.35); color:#b45309; }
+  .vac-ribbon.cut-ribbon { background:rgba(244,63,94,0.14); border:1px dashed rgba(225,29,72,0.45); color:#be123c; }
   .vac-ribbon-tag { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .multi-select-bar { display:none; align-items:center; justify-content:space-between; gap:8px; padding:7px 12px; background:#eff6ff; border-bottom:1px solid #bfdbfe; font-size:12px; flex-wrap:wrap; }
+  .multi-select-bar { display:none; align-items:center; justify-content:space-between; gap:8px; padding:8px 14px; background:#eff6ff; border-bottom:1px solid #bfdbfe; font-size:12px; flex-wrap:wrap; }
   .multi-select-bar.active { display:flex; }
 
   .right-panel-wrap { display:none; }
   .right-panel-wrap.active { display:block; }
   .sub-tabs { display:flex; border-bottom:1px solid var(--border); background:var(--surface); }
-  .sub-tab { flex:1; padding:8px; text-align:center; font-weight:700; border:none; background:transparent; color:var(--muted); border-bottom:2px solid transparent; }
+  .sub-tab { flex:1; padding:9px 8px; text-align:center; font-weight:700; border:none; background:transparent; color:var(--muted); border-bottom:2px solid transparent; border-radius:0; }
   .sub-tab.active { background:#fff; color:var(--primary); border-bottom-color:var(--primary); }
-  .sched-list { display:flex; flex-direction:column; gap:7px; padding:10px 12px; }
-  .sched-item { border:1px solid var(--border); border-left:4px solid var(--primary); border-radius:6px; padding:8px 10px; background:#fff; cursor:pointer; }
+  .sched-list { display:flex; flex-direction:column; gap:8px; padding:12px 14px; }
+  .sched-item { border:1px solid var(--border); border-left:4px solid var(--primary); border-radius:8px; padding:9px 12px; background:#fff; cursor:pointer; }
   .sched-item.open { background:#f8fafc; }
-  .sched-detail { display:none; margin-top:6px; padding-top:6px; border-top:1px dashed var(--border); font-size:12.5px; color:#334155; white-space:pre-wrap; }
+  .sched-detail { display:none; margin-top:7px; padding-top:7px; border-top:1px dashed var(--border); font-size:12.5px; color:#334155; white-space:pre-wrap; }
   .sched-item.open .sched-detail { display:block; }
 
   /* 자녀 한 칸, 아내 한 칸 풀폭 세로 한 칸씩 차지 */
   .stack-rows-wrap { display:flex; flex-direction:column; border-top:1px solid var(--border); }
-  .full-row-card { padding:9px 12px; border-bottom:1px solid var(--border); cursor:pointer; background:#fff; }
+  .full-row-card { padding:11px 14px; border-bottom:1px solid var(--border); cursor:pointer; background:#fff; }
   .full-row-card:last-child { border-bottom:none; }
   .full-row-card:hover { background:#f8fafc; }
-  .full-row-head { display:flex; align-items:center; justify-content:space-between; font-size:13px; font-weight:800; margin-bottom:4px; }
-  .split-lines { font-size:12.5px; color:#334155; display:flex; flex-direction:column; gap:2px; }
+  .full-row-head { display:flex; align-items:center; justify-content:space-between; font-size:13.5px; font-weight:800; margin-bottom:5px; }
+  .split-lines { font-size:12.5px; color:#334155; display:flex; flex-direction:column; gap:3px; }
 
-  .todo-row { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 9px; border:1px solid var(--border); border-radius:6px; background:#fff; }
+  .todo-row { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:#fff; }
   .todo-row.drag-over { outline:2px dashed var(--primary); background:#eff6ff; }
   .todo-row.done .todo-txt { text-decoration:line-through; color:var(--muted); }
   .drag-handle { cursor:grab; color:var(--muted); font-weight:800; padding:0 2px; user-select:none; }
 
   .student-chips { display:flex; flex-wrap:wrap; gap:5px; }
-  .student-pill { padding:4px 8px; border-radius:999px; border:1px solid var(--border); background:#fff; font-size:12px; font-weight:600; cursor:pointer; }
+  .student-pill { padding:4px 9px; border-radius:999px; border:1px solid var(--border); background:#fff; font-size:12px; font-weight:600; cursor:pointer; }
   .student-pill.selected { background:var(--primary); color:#fff; border-color:var(--primary); }
-  .stat-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
-  .stat-item { border:1px solid var(--border); border-radius:6px; padding:7px 8px; background:var(--surface); text-align:center; }
+  .stat-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .stat-item { border:1px solid var(--border); border-radius:8px; padding:8px; background:var(--surface); text-align:center; }
   .stat-item strong { display:block; font-size:15px; color:var(--primary); }
 
-  .memo-card { border:1px solid var(--border); border-radius:8px; padding:10px; background:#fff; display:flex; flex-direction:column; gap:6px; }
+  .memo-card { border:1px solid var(--border); border-radius:9px; padding:11px 12px; background:#fff; display:flex; flex-direction:column; gap:6px; }
   .memo-card.pinned { border-color:#93c5fd; background:#f8fbff; }
-  .memo-card.drag-over { outline:2px dashed var(--primary); }
 
-  .card { border:1px solid var(--border); border-radius:8px; background:#fff; }
+  .card { border:1px solid var(--border); border-radius:9px; background:#fff; }
   .counsel-done-txt { text-decoration:line-through; color:var(--muted); }
 
-  details.fold-box { border:1px solid #fde68a; border-radius:8px; background:#fffbeb; overflow:hidden; }
-  details.fold-box > summary { list-style:none; cursor:pointer; padding:10px 12px; font-weight:800; color:#92400e; display:flex; align-items:center; justify-content:space-between; }
+  /* 학기말 감축기·전담 마무리 맨 아래 접기/펴기 */
+  details.fold-box { border:1px solid #fcd34d; border-radius:9px; background:#fffbeb; overflow:hidden; margin-top:4px; }
+  details.fold-box > summary { list-style:none; cursor:pointer; padding:11px 14px; font-weight:800; color:#92400e; display:flex; align-items:center; justify-content:space-between; }
   details.fold-box > summary::-webkit-details-marker { display:none; }
-  details.fold-box[open] > summary { border-bottom:1px solid #fde68a; }
-  .fold-content { padding:10px 12px; display:flex; flex-direction:column; gap:8px; }
+  details.fold-box[open] > summary { border-bottom:1px solid #fcd34d; }
+  .fold-content { padding:12px 14px; display:flex; flex-direction:column; gap:10px; }
 
-  table.grid { width:100%; border-collapse:collapse; font-size:12.5px; }
-  table.grid th, table.grid td { border:1px solid var(--border); padding:5px 6px; text-align:center; vertical-align:middle; }
-  table.grid th { background:var(--surface); font-weight:700; }
-  table.grid input, table.grid select { width:100%; border:1px solid transparent; padding:3px 5px; background:transparent; text-align:center; }
-  table.grid input.left-align { text-align:left; }
-  table.grid input:focus, table.grid select:focus { border-color:var(--primary); background:#fff; outline:none; }
+  table.grid { width:100%; border-collapse:collapse; font-size:12.5px; background:#fff; }
+  table.grid th, table.grid td { border:1px solid var(--border); padding:6px 7px; text-align:center; vertical-align:middle; }
+  table.grid th { background:var(--surface); font-weight:700; color:#1e293b; }
+  table.grid input, table.grid select, table.grid textarea { width:100%; border:1px solid transparent; padding:4px 6px; background:transparent; text-align:center; }
+  table.grid input.left-align, table.grid textarea.left-align { text-align:left; }
+  table.grid input:focus, table.grid select:focus, table.grid textarea:focus { border-color:var(--primary); background:#fff; outline:none; }
+
+  .sub-inline-rep { display:flex; align-items:center; gap:6px; flex-wrap:nowrap; white-space:nowrap; font-size:11.5px; }
+  .sub-inline-rep label { display:inline-flex; align-items:center; gap:2px; cursor:pointer; }
 
   .tpl-wrap { position:relative; display:inline-block; }
   .tpl-menu { display:none; position:absolute; right:0; top:100%; margin-top:4px; min-width:220px; background:#fff; border:1px solid var(--border-strong); border-radius:8px; box-shadow:0 8px 20px rgba(15,23,42,0.12); z-index:40; padding:5px; }
@@ -134,15 +146,15 @@
 
   .modal-bg { display:none; position:fixed; inset:0; background:rgba(15,23,42,0.45); z-index:60; align-items:center; justify-content:center; padding:14px; }
   .modal-bg.open { display:flex; }
-  .modal { width:100%; max-width:720px; max-height:90vh; overflow-y:auto; background:#fff; border-radius:10px; border:1px solid var(--border-strong); padding:14px 16px; display:flex; flex-direction:column; gap:10px; }
-  .modal-head { display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); padding-bottom:8px; }
-  .fgrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .modal { width:100%; max-width:740px; max-height:90vh; overflow-y:auto; background:#fff; border-radius:12px; border:1px solid var(--border-strong); padding:16px 18px; display:flex; flex-direction:column; gap:12px; }
+  .modal-head { display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); padding-bottom:9px; }
+  .fgrid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   @media(max-width:600px){ .fgrid { grid-template-columns:1fr; } }
-  .field { display:flex; flex-direction:column; gap:3px; }
+  .field { display:flex; flex-direction:column; gap:4px; }
   .field label { font-size:12px; font-weight:700; color:#334155; }
   .field.full { grid-column:1 / -1; }
-  .empty { text-align:center; color:var(--muted); padding:18px 10px; font-size:12.5px; }
-  .search-pop { display:none; position:fixed; top:56px; right:16px; width:360px; max-width:calc(100vw - 32px); max-height:65vh; overflow-y:auto; background:#fff; border:1px solid var(--border-strong); border-radius:8px; box-shadow:0 10px 25px rgba(15,23,42,0.15); z-index:50; padding:10px; }
+  .empty { text-align:center; color:var(--muted); padding:20px 10px; font-size:12.5px; }
+  .search-pop { display:none; position:fixed; top:58px; right:18px; width:370px; max-width:calc(100vw - 36px); max-height:65vh; overflow-y:auto; background:#fff; border:1px solid var(--border-strong); border-radius:10px; box-shadow:0 10px 25px rgba(15,23,42,0.15); z-index:50; padding:12px; }
 </style>
 </head>
 <body>
@@ -162,7 +174,7 @@
     <span class="sync-badge" id="sync-status" onclick="fetchFromFirebase(true)" title="클릭해 서버와 즉시 동기화">연결 확인 중...</span>
   </div>
   <div class="row">
-    <input type="text" id="global-search" placeholder="일정·중요메모·업무 검색..." style="width:185px;" oninput="renderSearch()" />
+    <input type="text" id="global-search" placeholder="일정·업무·중요메모 검색..." style="width:190px;" oninput="renderSearch()" />
     <button class="sm" id="btn-undo" onclick="undoLastChange()" disabled title="직전 작업 되돌리기">↩ 되돌리기</button>
     <button class="sm" onclick="openModal('modal-guide')">📖 설명서</button>
     <button class="sm" onclick="openModal('modal-settings')">⚙️ 설정</button>
@@ -170,7 +182,7 @@
 </header>
 
 <div class="search-pop" id="search-box">
-  <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+  <div class="row" style="justify-content:space-between; margin-bottom:8px;">
     <strong>검색 결과</strong>
     <button class="sm" onclick="clearSearch()">닫기</button>
   </div>
@@ -194,17 +206,16 @@
       <div class="box-head">
         <div class="row">
           <button class="sm" onclick="changeMonth(-1)">◀</button>
-          <strong id="cal-title" style="font-size:15px; min-width:92px; text-align:center;"></strong>
+          <strong id="cal-title" style="font-size:15px; min-width:94px; text-align:center;"></strong>
           <button class="sm" onclick="changeMonth(1)">▶</button>
           <button class="sm" onclick="goToday()">오늘</button>
           <button class="sm chip-btn" id="btn-multi-mode" onclick="toggleMultiSelectMode()">☑️ 여러 날 선택</button>
         </div>
         <div class="row">
-          <input type="text" id="filter-cat" list="filter-cat-datalist" placeholder="전체 구분(직접입력)" style="width:125px; padding:3px 7px; font-size:12px;" onchange="renderCalendar()" />
+          <input type="text" id="filter-cat" list="filter-cat-datalist" placeholder="구분 필터(직접입력)" style="width:130px; padding:4px 8px; font-size:12px;" onchange="renderCalendar()" />
           <datalist id="filter-cat-datalist">
-            <option value="ALL"></option><option value="행사"></option><option value="업무"></option>
-            <option value="보결"></option><option value="보강"></option><option value="강사"></option>
-            <option value="수업"></option><option value="상담"></option><option value="자녀"></option><option value="휴일"></option>
+            <option value="ALL"></option><option value="업무"></option><option value="회의"></option>
+            <option value="가정"></option><option value="행사"></option><option value="수업"></option><option value="휴일"></option>
           </datalist>
           <button class="sm" id="btn-view-mode" onclick="toggleCalendarMode()">📋 목록 보기</button>
           <button class="sm danger" onclick="deleteCurrentMonthEvents()">이번 달 삭제</button>
@@ -224,7 +235,7 @@
       </div>
 
       <div class="cal-grid" id="cal-grid"></div>
-      <div id="month-list-view" style="display:none; padding:10px 12px; flex-direction:column; gap:6px;"></div>
+      <div id="month-list-view" style="display:none; padding:12px; flex-direction:column; gap:7px;"></div>
     </div>
 
     <!-- 우측 패널 -->
@@ -249,27 +260,27 @@
         </div>
 
         <div id="spanel-sched">
-          <div style="padding:8px 12px; border-bottom:1px solid var(--border); background:var(--surface);" class="row">
+          <div style="padding:9px 14px; border-bottom:1px solid var(--border); background:var(--surface);" class="row">
             <input type="text" id="quick-sched-input" placeholder="일정 한 줄 바로 추가 후 Enter..." style="flex:1;" onkeydown="if(event.key==='Enter') quickAddEvent()" />
             <button class="sm primary" onclick="quickAddEvent()">추가</button>
           </div>
           <div class="sched-list" id="sel-sched-list"></div>
 
-          <!-- 자녀 한 칸, 아내 한 칸 풀폭 세로 한 칸씩 차지 -->
+          <!-- 자녀 한 칸, 아내 한 칸 각각 풀폭 세로 한 칸씩 차지 -->
           <div class="stack-rows-wrap">
-            <div class="full-row-card" onclick="switchRightPanel('panel-child')">
-              <div class="full-row-head"><span>🎒 자녀</span><span style="font-size:11px; color:var(--primary);">시간표·방학 ▶</span></div>
+            <div class="full-row-card" onclick="switchNavTab('child')">
+              <div class="full-row-head"><span>🎒 자녀</span><span style="font-size:11.5px; color:var(--primary);">자녀 시간표·방학 ▶</span></div>
               <div class="split-lines" id="child-summary-lines"></div>
             </div>
-            <div class="full-row-card" onclick="scrollToBelowSection('below-wife-box')">
-              <div class="full-row-head"><span>👩‍🏫 아내</span><span style="font-size:11px; color:var(--teal);">아래 전담·시정표 ▶</span></div>
+            <div class="full-row-card" onclick="switchNavTab('wife')">
+              <div class="full-row-head"><span>👩‍🏫 아내</span><span style="font-size:11.5px; color:var(--teal);">아내 전담·방학 ▶</span></div>
               <div class="split-lines" id="wife-summary-lines"></div>
             </div>
           </div>
         </div>
 
-        <div id="spanel-todo" style="display:none; padding:10px 12px;">
-          <div class="row" style="margin-bottom:7px;">
+        <div id="spanel-todo" style="display:none; padding:12px 14px;">
+          <div class="row" style="margin-bottom:8px;">
             <input type="text" id="todo-input" placeholder="새 할 일 입력..." style="flex:1;" onkeydown="if(event.key==='Enter') addTodo()" />
             <button class="sm primary" onclick="addTodo()">추가</button>
           </div>
@@ -290,32 +301,37 @@
         </div>
       </div>
 
-      <!-- 2. 업무 탭 (교무·학교 회의 시간 및 장소 관리) -->
+      <!-- 2. 업무 탭 (선택일 연동 · 구분 드롭다운: 업무, 회의, 가정, 기타(직접입력) · 시간과 장소) -->
       <div id="panel-work" class="right-panel-wrap box">
         <div class="box-head">
           <strong>💼 업무 · 회의 일정 (시간 · 장소)</strong>
           <div class="row">
-            <button class="sm" onclick="addWorkMeetingRow()">+ 회의/업무 추가</button>
+            <button class="sm" onclick="addWorkMeetingRow()">+ 빈 행 추가</button>
             <button class="sm primary" onclick="saveWorkMeetings()">저장</button>
           </div>
         </div>
-        <div style="padding:12px; display:flex; flex-direction:column; gap:10px;">
-          <div class="card" style="padding:10px; background:var(--surface);">
+        <div style="padding:14px; display:flex; flex-direction:column; gap:12px;">
+          <div class="card" style="padding:12px; background:var(--surface);">
             <div class="fgrid">
               <div class="field"><label>날짜</label><input type="date" id="wm-date" /></div>
-              <div class="field"><label>시간</label><input type="text" id="wm-time" placeholder="예: 15:30~16:30, 3교시 후" /></div>
-              <div class="field"><label>장소</label><input type="text" id="wm-place" placeholder="예: 교무실, 시청각실, 3-1반" /></div>
-              <div class="field"><label>구분 (선택 또는 직접 입력)</label>
-                <input type="text" id="wm-type" list="wm-type-datalist" value="학교회의" />
-                <datalist id="wm-type-datalist">
-                  <option value="학교회의"></option><option value="학년회의"></option>
-                  <option value="업무협의"></option><option value="연수·출장"></option>
-                </datalist>
+              <div class="field">
+                <label>구분 (업무 · 회의 · 가정 · 기타/직접입력)</label>
+                <div class="row" style="gap:5px;">
+                  <select id="wm-type-select" style="flex:1;" onchange="onWorkTypeSelectChange()">
+                    <option value="업무">업무</option>
+                    <option value="회의">회의</option>
+                    <option value="가정">가정</option>
+                    <option value="기타">기타 (직접입력)</option>
+                  </select>
+                  <input type="text" id="wm-type-custom" placeholder="직접 입력" style="display:none; flex:1;" />
+                </div>
               </div>
-              <div class="field full"><label>회의·업무 내용</label><input type="text" id="wm-title" placeholder="예: 학년도말 평가 및 안전교육 협의" /></div>
-              <div class="field full"><label>메모 (준비물·안건·연락사항)</label><input type="text" id="wm-memo" placeholder="예: 자료집 지참, 안건 취합" /></div>
+              <div class="field"><label>시간</label><input type="text" id="wm-time" placeholder="예: 15:30~16:30, 3교시 후" /></div>
+              <div class="field"><label>장소</label><input type="text" id="wm-place" placeholder="예: 교무실, 시청각실, 회의실" /></div>
+              <div class="field full"><label>회의·업무 내용</label><input type="text" id="wm-title" placeholder="예: 학년부 협의회, 교직원 회의 등" /></div>
+              <div class="field full"><label>메모 (안건·준비물 등)</label><input type="text" id="wm-memo" placeholder="예: 자료 지참, 전달사항 확인" /></div>
             </div>
-            <div class="row" style="justify-content:space-between; margin-top:8px;">
+            <div class="row" style="justify-content:space-between; margin-top:10px;">
               <label style="font-size:12px; font-weight:700;"><input type="checkbox" id="wm-sync-cal" checked /> 달력 오늘 일정에도 함께 표시</label>
               <button class="sm primary" onclick="quickAddWorkMeeting()">+ 등록</button>
             </div>
@@ -325,11 +341,11 @@
             <table class="grid">
               <thead>
                 <tr>
-                  <th style="width:116px;">날짜</th>
-                  <th style="width:95px;">시간</th>
-                  <th style="width:95px;">장소</th>
-                  <th style="width:82px;">구분</th>
-                  <th>회의/업무 내용</th>
+                  <th style="width:118px;">날짜</th>
+                  <th style="width:94px;">구분</th>
+                  <th style="width:105px;">시간</th>
+                  <th style="width:105px;">장소</th>
+                  <th>내용</th>
                   <th>메모</th>
                   <th style="width:46px;">삭제</th>
                 </tr>
@@ -340,10 +356,10 @@
         </div>
       </div>
 
-      <!-- 3. 중요 메모 (분류·고정 드롭다운: 업무, 학급, 가정, 기타(직접입력)) -->
+      <!-- 3. 중요 메모 (드롭다운: 업무·학급·가정·기타(직접입력)) -->
       <div id="panel-memo" class="right-panel-wrap box">
         <div class="box-head">
-          <strong>📌 중요 메모 (기억할 정보 보관)</strong>
+          <strong>📌 중요 메모</strong>
           <div class="row">
             <select id="memo-filter-cat" onchange="renderMemoTab()">
               <option value="ALL">전체 분류</option>
@@ -362,29 +378,38 @@
             </select>
           </div>
         </div>
-        <div style="padding:12px; display:flex; flex-direction:column; gap:10px;">
-          <div class="card" style="padding:10px; background:var(--surface);">
+        <div style="padding:14px; display:flex; flex-direction:column; gap:12px;">
+          <div class="card" style="padding:12px; background:var(--surface);">
             <div class="fgrid">
               <div class="field">
-                <label>분류 (업무·학급·가정·기타/직접입력)</label>
-                <input type="text" id="memo-cat" list="memo-cat-datalist" value="업무" />
-                <datalist id="memo-cat-datalist">
-                  <option value="업무"></option><option value="학급"></option>
-                  <option value="가정"></option><option value="기타"></option>
-                </datalist>
+                <label>분류 (드롭다운 · 기타 직접입력)</label>
+                <div class="row" style="gap:5px;">
+                  <select id="memo-cat-select" style="flex:1;" onchange="onMemoSelectChange('cat')">
+                    <option value="업무">업무</option>
+                    <option value="학급">학급</option>
+                    <option value="가정">가정</option>
+                    <option value="기타">기타 (직접입력)</option>
+                  </select>
+                  <input type="text" id="memo-cat-custom" placeholder="분류 직접입력" style="display:none; flex:1;" />
+                </div>
               </div>
               <div class="field">
-                <label>고정 구분 (선택 또는 직접입력)</label>
-                <input type="text" id="memo-pin-zone" list="memo-pin-datalist" placeholder="고정 안 함 / 업무·학급·가정·기타" />
-                <datalist id="memo-pin-datalist">
-                  <option value=""></option><option value="업무"></option><option value="학급"></option>
-                  <option value="가정"></option><option value="기타"></option>
-                </datalist>
+                <label>고정 구분 (드롭다운 · 기타 직접입력)</label>
+                <div class="row" style="gap:5px;">
+                  <select id="memo-pin-select" style="flex:1;" onchange="onMemoSelectChange('pin')">
+                    <option value="">고정 안 함</option>
+                    <option value="업무">업무</option>
+                    <option value="학급">학급</option>
+                    <option value="가정">가정</option>
+                    <option value="기타">기타 (직접입력)</option>
+                  </select>
+                  <input type="text" id="memo-pin-custom" placeholder="고정 직접입력" style="display:none; flex:1;" />
+                </div>
               </div>
-              <div class="field full"><label>제목</label><input type="text" id="memo-title" placeholder="예: 전보/연수 기준, 학급 물품 위치, 가정 일정" /></div>
-              <div class="field full"><label>메모 내용</label><textarea id="memo-content" rows="2" placeholder="잊지 말고 기억할 내용을 적어두세요"></textarea></div>
+              <div class="field full"><label>제목</label><input type="text" id="memo-title" placeholder="메모 제목을 입력하세요" /></div>
+              <div class="field full"><label>메모 내용</label><textarea id="memo-content" rows="2" placeholder="기억할 내용을 적어두세요"></textarea></div>
             </div>
-            <div class="row" style="justify-content:flex-end; margin-top:8px;">
+            <div class="row" style="justify-content:flex-end; margin-top:10px;">
               <button class="sm primary" onclick="addImportantMemo()">+ 메모 저장</button>
             </div>
           </div>
@@ -410,8 +435,7 @@
             <button class="sm primary" onclick="exportAttendanceExcel()">📥 엑셀</button>
           </div>
         </div>
-
-        <div style="padding:12px; display:flex; flex-direction:column; gap:10px;">
+        <div style="padding:14px; display:flex; flex-direction:column; gap:10px;">
           <div>
             <div class="row" style="justify-content:space-between; margin-bottom:5px;">
               <strong style="font-size:12.5px;">1) 학생 선택 또는 직접 입력</strong>
@@ -433,22 +457,21 @@
           <div class="fgrid">
             <div class="field">
               <div class="row" style="justify-content:space-between;">
-                <label>시작일 (날짜 클릭·직접입력)</label>
+                <label>시작일</label>
                 <button type="button" class="sm chip-btn active" id="pick-target-start" onclick="setAttDatePickTarget('start')">클릭대상:시작일</button>
               </div>
               <input type="date" id="att-start" onchange="handleAttDateInputChange('start')" />
             </div>
             <div class="field">
               <div class="row" style="justify-content:space-between;">
-                <label>종료일 (날짜 클릭·직접입력)</label>
+                <label>종료일</label>
                 <button type="button" class="sm chip-btn" id="pick-target-end" onclick="setAttDatePickTarget('end')">클릭대상:종료일</button>
               </div>
               <input type="date" id="att-end" onchange="handleAttDateInputChange('end')" />
             </div>
             <div class="field full"><label>사유 / 메모</label><input type="text" id="att-reason" placeholder="예: 감기, 가족동반 교외체험학습" /></div>
           </div>
-          <div class="row" style="justify-content:space-between;">
-            <span style="font-size:11.5px; color:var(--muted);">💡 달력에서 날짜를 클릭하면 위 시작일/종료일에 바로 반영됩니다.</span>
+          <div class="row" style="justify-content:flex-end;">
             <button class="sm primary" onclick="addAttendanceRecord()">+ 출결 등록</button>
           </div>
 
@@ -456,17 +479,16 @@
           <div>
             <div class="row" style="justify-content:space-between; margin-bottom:6px;">
               <strong>📊 <span id="att-stat-month"></span> 월별 출결 통계</strong>
-              <span id="att-day-summary" style="font-size:12px; color:var(--muted);"></span>
             </div>
             <div class="stat-grid" id="att-monthly-stats"></div>
 
-            <div class="card" style="padding:8px 10px; margin-top:8px; background:#f8fafc;">
-              <strong style="display:block; font-size:12px; margin-bottom:4px;">🗓️ 월별 학생별 세부 일수 (누가 · 사안 · 며칠)</strong>
+            <div class="card" style="padding:9px 11px; margin-top:8px; background:var(--surface);">
+              <strong style="display:block; font-size:12px; margin-bottom:4px;">🗓️ 월별 학생별 세부 일수</strong>
               <div id="att-monthly-who-list" style="font-size:12px; display:flex; flex-direction:column; gap:3px;"></div>
             </div>
 
-            <div class="card" style="padding:8px 10px; margin-top:8px; background:#eff6ff; border-color:#bfdbfe;">
-              <strong style="display:block; font-size:12px; color:#1e40af; margin-bottom:4px;">🧭 교외체험학습 오늘까지 누계 (학생별 총 일수)</strong>
+            <div class="card" style="padding:9px 11px; margin-top:8px; background:#eff6ff; border-color:#bfdbfe;">
+              <strong style="display:block; font-size:12px; color:#1e40af; margin-bottom:4px;">🧭 교외체험학습 오늘까지 누계</strong>
               <div id="att-fieldtrip-cum-list" style="font-size:12px; display:flex; flex-direction:column; gap:3px;"></div>
             </div>
           </div>
@@ -475,10 +497,10 @@
         </div>
       </div>
 
-      <!-- 5. 일정변동 (월일(요일), 매주 반복, 요일 체크, 보결/보강/강사/직접입력, 넓은 비고칸) -->
+      <!-- 5. 일정변동 (과목/구분 없음 · 월일(요일) · 매주반복·요일 한줄 · 넓은 비고칸) -->
       <div id="panel-sub" class="right-panel-wrap box">
         <div class="box-head">
-          <strong>🔄 일정변동 (보결 · 보강 · 강사 · 매주 반복)</strong>
+          <strong>🔄 일정변동 (월-일 요일 · 매주 반복 · 비고)</strong>
           <div class="row">
             <button class="sm" onclick="downloadSubExcel()">📥 엑셀 양식</button>
             <button class="sm" onclick="triggerFile('file-sub-xls')">📤 엑셀 업로드</button>
@@ -487,21 +509,16 @@
             <button class="sm primary" onclick="saveSubData()">저장</button>
           </div>
         </div>
-        <div style="padding:12px; overflow-x:auto;">
-          <datalist id="sub-type-datalist">
-            <option value="보결"></option><option value="보강"></option><option value="강사"></option>
-          </datalist>
+        <div style="padding:14px; overflow-x:auto;">
           <table class="grid">
             <thead>
               <tr>
-                <th style="width:108px;">시작(월-일)</th>
-                <th style="width:108px;">종료(월-일)</th>
-                <th style="width:102px;">매주·요일</th>
-                <th style="width:62px;">교시</th>
-                <th style="width:66px;">대상</th>
-                <th style="width:82px;">과목</th>
-                <th style="width:88px;">구분</th>
-                <th style="min-width:190px;">비고 (상세 메모)</th>
+                <th style="width:116px;">시작(월-일)</th>
+                <th style="width:116px;">종료(월-일)</th>
+                <th style="width:210px;">매주반복 · 요일</th>
+                <th style="width:66px;">교시</th>
+                <th style="width:74px;">대상</th>
+                <th style="min-width:220px;">비고 (국악 수업·강사 등 메모)</th>
                 <th style="width:44px;">삭제</th>
               </tr>
             </thead>
@@ -510,7 +527,7 @@
         </div>
       </div>
 
-      <!-- 6. 학사일정 (학기말 감축기·전담 마무리는 가장 아랫쪽에 접기/펴기로 배치) -->
+      <!-- 6. 학사일정 (학기말 감축기·전담 마무리는 가장 아랫쪽에 접기/펴기) -->
       <div id="panel-acad" class="right-panel-wrap box">
         <div class="box-head">
           <strong>📅 학사일정 · 방학 · 종업 교시</strong>
@@ -521,9 +538,9 @@
             <button class="sm primary" onclick="saveAcadSettings()">저장</button>
           </div>
         </div>
-        <div style="padding:12px; display:flex; flex-direction:column; gap:12px;">
-          <div class="card" style="padding:10px;">
-            <strong style="display:block; margin-bottom:6px;">🏖️ 학교 방학 기간 설정 (달력 투명 띠 자동 반영)</strong>
+        <div style="padding:14px; display:flex; flex-direction:column; gap:12px;">
+          <div class="card" style="padding:11px;">
+            <strong style="display:block; margin-bottom:6px;">🏖️ 학교 방학 기간 설정</strong>
             <div class="fgrid">
               <div class="field"><label>여름방학 시작 ~ 종료</label>
                 <div class="row"><input type="date" id="vac-summer-start" onchange="updateVacationSettings()" />~<input type="date" id="vac-summer-end" onchange="updateVacationSettings()" /></div>
@@ -532,7 +549,7 @@
                 <div class="row"><input type="date" id="vac-winter-start" onchange="updateVacationSettings()" />~<input type="date" id="vac-winter-end" onchange="updateVacationSettings()" /></div>
               </div>
             </div>
-            <div style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);">
+            <div style="margin-top:9px; padding-top:9px; border-top:1px dashed var(--border);">
               <div class="row" style="justify-content:space-between; margin-bottom:6px;">
                 <strong style="font-size:12px;">🏢 내 방학 중 출근일</strong>
                 <button class="sm" onclick="addMyVacationWorkDay()">+ 출근일 추가</button>
@@ -541,18 +558,18 @@
             </div>
           </div>
 
-          <div class="card" style="padding:10px;">
+          <div class="card" style="padding:11px;">
             <strong style="display:block; margin-bottom:6px;">⏱️ 요일별 기본 종업 교시</strong>
             <div class="row">
-              <label>월 <input type="number" id="end-mon" min="1" max="8" style="width:52px;" /></label>
-              <label>화 <input type="number" id="end-tue" min="1" max="8" style="width:52px;" /></label>
-              <label>수 <input type="number" id="end-wed" min="1" max="8" style="width:52px;" /></label>
-              <label>목 <input type="number" id="end-thu" min="1" max="8" style="width:52px;" /></label>
-              <label>금 <input type="number" id="end-fri" min="1" max="8" style="width:52px;" /></label>
+              <label>월 <input type="number" id="end-mon" min="1" max="8" style="width:54px;" /></label>
+              <label>화 <input type="number" id="end-tue" min="1" max="8" style="width:54px;" /></label>
+              <label>수 <input type="number" id="end-wed" min="1" max="8" style="width:54px;" /></label>
+              <label>목 <input type="number" id="end-thu" min="1" max="8" style="width:54px;" /></label>
+              <label>금 <input type="number" id="end-fri" min="1" max="8" style="width:54px;" /></label>
             </div>
           </div>
 
-          <!-- 가장 아랫쪽에 위치하며 접었다 폈다 가능 -->
+          <!-- 가장 아랫쪽 접기/펴기 상자 -->
           <details class="fold-box" id="cut-fold-box">
             <summary onclick="setTimeout(syncCutFoldIcon, 0)">
               <span>✂️ 학기말 감축기 · 전담 마무리 (방학 시작 전날까지만 적용)</span>
@@ -584,19 +601,19 @@
           <div class="row">
             <strong>💬 학부모 상담</strong>
             <span class="badge" id="counsel-total-badge">총 0건</span>
-            <span class="badge" id="counsel-done-badge" style="background:#ecfdf5; color:#059669; border-color:#a7f3d0;">완료 0건</span>
+            <span class="badge" id="counsel-done-badge" style="background:#ecfdf5; color:#047857; border-color:#a7f3d0;">완료 0건</span>
           </div>
           <div class="row">
             <button class="sm" onclick="downloadCounselTemplateExcel()">📥 양식</button>
-            <button class="sm" onclick="triggerFile('file-counsel-xls')">📤 엑셀 업로드</button>
-            <button class="sm" onclick="triggerFile('file-counsel-pdf')">📤 PDF 업로드</button>
+            <button class="sm" onclick="triggerFile('file-counsel-xls')">📤 엑셀</button>
+            <button class="sm" onclick="triggerFile('file-counsel-pdf')">📤 PDF</button>
             <button class="sm" onclick="copyCounselText()">📋 복사</button>
             <button class="sm primary" onclick="exportCounselExcel()">📥 엑셀 저장</button>
           </div>
         </div>
-        <div style="padding:12px; display:flex; flex-direction:column; gap:8px;">
+        <div style="padding:14px; display:flex; flex-direction:column; gap:8px;">
           <div class="row" style="justify-content:space-between;">
-            <span style="font-size:12px; color:var(--muted);">💡 완료 체크로 완료 건수가 집계되며, <code>+1일</code>/<code>+7일</code>로 상담일을 바로 미룰 수 있습니다.</span>
+            <span style="font-size:12px; color:var(--muted);">완료 체크로 완료 건수가 집계되며, <code>+1일</code>/<code>+7일</code>로 상담일을 미룰 수 있습니다.</span>
             <button class="sm" onclick="pushUndoSnapshot(); state.counsel.records.push({date:selectedDate,student:'',parent:'',time:'',phone:'',method:'',done:false}); persistState(); renderCounselTab();">+ 행 추가</button>
           </div>
           <div style="overflow-x:auto;">
@@ -633,26 +650,26 @@
             <button class="sm danger" onclick="deleteCurrentTrip()">삭제</button>
           </div>
         </div>
-        <div id="trip-detail-wrap" style="padding:12px; display:flex; flex-direction:column; gap:10px;"></div>
+        <div id="trip-detail-wrap" style="padding:14px; display:flex; flex-direction:column; gap:10px;"></div>
       </div>
 
-      <!-- 9. 자녀 시간표 & 시정표 (행 이동 시 시간도 함께 이동) -->
+      <!-- 9. 자녀 시간표 & 시정표 (해당 탭 선택 시 표시 · 교시 수정/행 이동 시 시간 함께 이동) -->
       <div id="panel-child" class="right-panel-wrap box">
         <div class="box-head">
           <strong>🎒 자녀 시정표 · 시간표 · 방과후 · 학원</strong>
           <div class="row">
-            <button class="sm" onclick="downloadChildExcel()">📥 엑셀 양식</button>
-            <button class="sm" onclick="downloadChildPDF()">📥 PDF 양식</button>
-            <button class="sm" onclick="triggerFile('file-child-xls')">📤 엑셀 업로드</button>
-            <button class="sm" onclick="triggerFile('file-child-pdf')">📤 PDF 업로드</button>
+            <button class="sm" onclick="downloadChildExcel()">📥 엑셀</button>
+            <button class="sm" onclick="downloadChildPDF()">📥 PDF</button>
+            <button class="sm" onclick="triggerFile('file-child-xls')">📤 엑셀</button>
+            <button class="sm" onclick="triggerFile('file-child-pdf')">📤 PDF</button>
             <button class="sm" onclick="openChildWeekModal()">주간 보기</button>
             <button class="sm primary" onclick="saveChild()">저장</button>
           </div>
         </div>
-        <div style="padding:12px; display:flex; flex-direction:column; gap:12px; overflow-x:auto;">
-          <div class="card" style="padding:10px;">
+        <div style="padding:14px; display:flex; flex-direction:column; gap:12px; overflow-x:auto;">
+          <div class="card" style="padding:11px;">
             <div class="row" style="justify-content:space-between; margin-bottom:6px;">
-              <strong>🏖️ 자녀 방학 기간 (개별 수정 가능)</strong>
+              <strong>🏖️ 자녀 방학 기간</strong>
               <button class="sm" onclick="resetChildVacationToDefault()">기본 방학 따르기</button>
             </div>
             <div class="fgrid">
@@ -665,14 +682,13 @@
             </div>
             <div style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);">
               <div class="row" style="justify-content:space-between; margin-bottom:6px;">
-                <strong style="font-size:12px;">🏫 방학 중 자녀 방과후·돌봄 일정</strong>
+                <strong style="font-size:12px;">🏫 방학 중 자녀 방과후·돌봄</strong>
                 <button class="sm" onclick="state.child.vacationAfterSchool.push({date:selectedDate,name:'방과후',time:'09:00~12:00'}); renderChildTab();">+ 추가</button>
               </div>
               <div id="child-vac-after-body" style="display:flex; flex-direction:column; gap:4px;"></div>
             </div>
           </div>
 
-          <div style="font-size:12px; color:var(--muted);">💡 행을 <code>▲</code> / <code>▼</code>로 이동하면 해당 행의 <strong>시정표 시간도 함께 이동</strong>합니다.</div>
           <div class="row" style="justify-content:space-between;">
             <strong>📅 자녀 시간표 & 시정표</strong>
             <button class="sm" onclick="addChildPeriodRow()">+ 교시 추가</button>
@@ -680,9 +696,9 @@
           <table class="grid">
             <thead>
               <tr>
-                <th style="width:74px;">순서</th>
-                <th style="width:62px;">교시</th>
-                <th style="width:118px;">시정표 시간</th>
+                <th style="width:74px;">이동</th>
+                <th style="width:68px;">교시</th>
+                <th style="width:120px;">시정표 시간</th>
                 <th>월</th><th>화</th><th>수</th><th>목</th><th>금</th>
                 <th style="width:44px;">삭제</th>
               </tr>
@@ -701,16 +717,23 @@
         </div>
       </div>
 
-      <!-- 10. 아내 방학 -->
+      <!-- 10. 아내 전담 시간표·시정표 & 방학 (해당 탭 선택 시 표시 · 교시 수정/행 이동 시 시간 함께 이동) -->
       <div id="panel-wife" class="right-panel-wrap box">
         <div class="box-head">
-          <strong>👩‍🏫 아내 방학 일정</strong>
-          <button class="sm primary" onclick="saveWife()">저장</button>
+          <strong>👩‍🏫 아내 전담 시간표 · 시정표 · 방학</strong>
+          <div class="row">
+            <button class="sm" onclick="downloadWifeExcel()">📥 엑셀</button>
+            <button class="sm" onclick="downloadWifePDF()">📥 PDF</button>
+            <button class="sm" onclick="triggerFile('file-wife-xls')">📤 엑셀</button>
+            <button class="sm" onclick="triggerFile('file-wife-pdf')">📤 PDF</button>
+            <button class="sm" onclick="addWifePeriodRow()">+ 교시 추가</button>
+            <button class="sm primary" onclick="saveWife()">저장</button>
+          </div>
         </div>
-        <div style="padding:12px; display:flex; flex-direction:column; gap:10px;">
-          <div class="card" style="padding:10px;">
+        <div style="padding:14px; display:flex; flex-direction:column; gap:12px; overflow-x:auto;">
+          <div class="card" style="padding:11px;">
             <div class="row" style="justify-content:space-between; margin-bottom:6px;">
-              <strong>🏖️ 아내 방학 기간 (개별 수정 가능)</strong>
+              <strong>🏖️ 아내 방학 기간</strong>
               <button class="sm" onclick="resetWifeVacationToDefault()">기본 방학 따르기</button>
             </div>
             <div class="fgrid">
@@ -721,82 +744,62 @@
                 <div class="row"><input type="date" id="wife-win-s" onchange="updateWifeVac()" />~<input type="date" id="wife-win-e" onchange="updateWifeVac()" /></div>
               </div>
             </div>
-          </div>
-          <div class="card" style="padding:10px;">
-            <div class="row" style="justify-content:space-between; margin-bottom:6px;">
-              <strong>🏢 방학 중 아내 출근일</strong>
-              <button class="sm" onclick="addWifeWorkDay()">+ 출근일 추가</button>
+            <div style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);">
+              <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+                <strong style="font-size:12px;">🏢 방학 중 아내 출근일</strong>
+                <button class="sm" onclick="addWifeWorkDay()">+ 출근일 추가</button>
+              </div>
+              <div id="wife-work-list" style="display:flex; flex-direction:column; gap:5px;"></div>
             </div>
-            <div id="wife-work-list" style="display:flex; flex-direction:column; gap:5px;"></div>
           </div>
-          <div style="font-size:12px; color:var(--muted);">💡 아내 전담 시간표와 시정표는 아래쪽 <strong>「👩‍🏫 아내 전담 시간표 · 시정표」</strong>에서 바로 편집할 수 있습니다.</div>
+
+          <strong>📅 아내 전담 시간표 & 시정표</strong>
+          <table class="grid">
+            <thead>
+              <tr>
+                <th style="width:74px;">이동</th>
+                <th style="width:68px;">교시</th>
+                <th style="width:120px;">시정표 시간</th>
+                <th>월</th><th>화</th><th>수</th><th>목</th><th>금</th>
+                <th style="width:44px;">삭제</th>
+              </tr>
+            </thead>
+            <tbody id="wife-tt-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 11. 학년시간표·시정표 (해당 탭 선택 시 표시 · 교시 수정/행 이동 시 시간 함께 이동) -->
+      <div id="panel-grade" class="right-panel-wrap box">
+        <div class="box-head">
+          <strong>🏫 학년시간표 · 시정표</strong>
+          <div class="row">
+            <button class="sm" onclick="downloadGradeExcel()">📥 엑셀</button>
+            <button class="sm" onclick="downloadGradePDF()">📥 PDF</button>
+            <button class="sm" onclick="triggerFile('file-grade-xls')">📤 엑셀</button>
+            <button class="sm" onclick="triggerFile('file-grade-pdf')">📤 PDF</button>
+            <button class="sm" onclick="addGradePeriodRow()">+ 교시 추가</button>
+            <button class="sm primary" onclick="saveGrade()">저장</button>
+          </div>
+        </div>
+        <div style="padding:14px; overflow-x:auto;">
+          <table class="grid">
+            <thead>
+              <tr>
+                <th style="width:74px;">이동</th>
+                <th style="width:68px;">교시</th>
+                <th style="width:120px;">시정표 시간</th>
+                <th>월</th><th>화</th><th>수</th><th>목</th><th>금</th>
+                <th style="width:44px;">삭제</th>
+              </tr>
+            </thead>
+            <tbody id="grade-tt-body"></tbody>
+          </table>
         </div>
       </div>
     </div>
   </div>
-
-  <!-- 달력 아래쪽 영역: 아내 전담 & 학년시간표 (행 이동 시 시간도 함께 이동) -->
-  <section class="below-cal-section">
-    <div class="box" id="below-wife-box">
-      <div class="box-head">
-        <strong>👩‍🏫 아내 전담 시간표 · 시정표</strong>
-        <div class="row">
-          <button class="sm" onclick="downloadWifeExcel()">📥 엑셀 양식</button>
-          <button class="sm" onclick="downloadWifePDF()">📥 PDF 양식</button>
-          <button class="sm" onclick="triggerFile('file-wife-xls')">📤 엑셀 업로드</button>
-          <button class="sm" onclick="triggerFile('file-wife-pdf')">📤 PDF 업로드</button>
-          <button class="sm" onclick="addWifePeriodRow()">+ 교시 추가</button>
-          <button class="sm primary" onclick="saveWife()">저장</button>
-        </div>
-      </div>
-      <div style="padding:12px; overflow-x:auto;">
-        <div style="font-size:12px; color:var(--muted); margin-bottom:6px;">💡 행을 <code>▲</code> / <code>▼</code>로 이동하면 해당 행의 <strong>시정표 시간도 함께 이동</strong>합니다.</div>
-        <table class="grid">
-          <thead>
-            <tr>
-              <th style="width:74px;">순서</th>
-              <th style="width:62px;">교시</th>
-              <th style="width:118px;">시정표 시간</th>
-              <th>월</th><th>화</th><th>수</th><th>목</th><th>금</th>
-              <th style="width:44px;">삭제</th>
-            </tr>
-          </thead>
-          <tbody id="wife-tt-body"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="box" id="below-grade-box">
-      <div class="box-head">
-        <strong>🏫 학년시간표 · 시정표</strong>
-        <div class="row">
-          <button class="sm" onclick="downloadGradeExcel()">📥 엑셀 양식</button>
-          <button class="sm" onclick="downloadGradePDF()">📥 PDF 양식</button>
-          <button class="sm" onclick="triggerFile('file-grade-xls')">📤 엑셀 업로드</button>
-          <button class="sm" onclick="triggerFile('file-grade-pdf')">📤 PDF 업로드</button>
-          <button class="sm" onclick="addGradePeriodRow()">+ 교시 추가</button>
-          <button class="sm primary" onclick="saveGrade()">저장</button>
-        </div>
-      </div>
-      <div style="padding:12px; overflow-x:auto;">
-        <div style="font-size:12px; color:var(--muted); margin-bottom:6px;">💡 행을 <code>▲</code> / <code>▼</code>로 이동하면 해당 행의 <strong>시정표 시간도 함께 이동</strong>합니다.</div>
-        <table class="grid">
-          <thead>
-            <tr>
-              <th style="width:74px;">순서</th>
-              <th style="width:62px;">교시</th>
-              <th style="width:118px;">시정표 시간</th>
-              <th>월</th><th>화</th><th>수</th><th>목</th><th>금</th>
-              <th style="width:44px;">삭제</th>
-            </tr>
-          </thead>
-          <tbody id="grade-tt-body"></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
 </div>
-
 <!-- 숨김 파일 입력 -->
 <input type="file" id="file-roster-xls" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleRosterExcel(event)" />
 <input type="file" id="file-roster-pdf" accept=".pdf" style="display:none" onchange="handleRosterPDF(event)" />
@@ -831,9 +834,9 @@
         <label>구분 (선택 또는 직접 입력)</label>
         <input type="text" id="ev-cat" list="ev-cat-datalist" value="행사" />
         <datalist id="ev-cat-datalist">
-          <option value="행사"></option><option value="업무"></option><option value="보결"></option>
-          <option value="보강"></option><option value="강사"></option><option value="수업"></option>
-          <option value="상담"></option><option value="자녀"></option><option value="휴일"></option>
+          <option value="행사"></option><option value="업무"></option><option value="회의"></option>
+          <option value="가정"></option><option value="수업"></option><option value="상담"></option>
+          <option value="자녀"></option><option value="휴일"></option>
         </datalist>
       </div>
       <div class="field"><label>색상</label><input type="color" id="ev-color" value="#2563eb" style="height:34px; padding:2px;" /></div>
@@ -922,7 +925,7 @@
 <div class="modal-bg" id="modal-settings">
   <div class="modal">
     <div class="modal-head">
-      <strong>⚙️ 학급·가족·클라우드·백업 설정</strong>
+      <strong>⚙️ 학급·가족·탭이름·클라우드·백업 설정</strong>
       <button class="sm" onclick="closeModal('modal-settings')">✕</button>
     </div>
     <div class="fgrid">
@@ -931,6 +934,13 @@
       <div class="field"><label>아내 이름/호칭</label><input type="text" id="set-wife" /></div>
       <div class="field"><label>Firebase DB URL</label><input type="text" id="set-fb-url" /></div>
       <div class="field full"><label>Firebase 경로 (예: schoolFamilyCalendar/main)</label><input type="text" id="set-fb-path" /></div>
+    </div>
+    <div class="card" style="padding:10px; background:var(--surface);">
+      <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+        <strong style="font-size:12.5px;">🏷️ 상단 탭 이름 수정</strong>
+        <button class="sm" onclick="resetTabLabels()">기본 탭 이름 복원</button>
+      </div>
+      <div class="fgrid" id="set-tab-labels-grid"></div>
     </div>
     <div class="row" style="justify-content:space-between; flex-wrap:wrap; margin-top:4px;">
       <div class="row">
@@ -954,11 +964,11 @@
       <button class="sm" onclick="closeModal('modal-guide')">✕</button>
     </div>
     <div style="font-size:13px; display:flex; flex-direction:column; gap:8px; line-height:1.55;">
-      <p><strong>1. 달력 · 업무 · 오늘 일정:</strong> 달력 날짜를 클릭하면 오늘 일정, 오늘의 할 일, 자녀·아내 요약(각각 한 칸씩 풀폭), 업무·회의 일정이 해당 날짜에 맞춰 갱신됩니다.</p>
-      <p><strong>2. 달력 아래 전담·학년시간표:</strong> 아내 전담 시간표·시정표와 학년시간표·시정표는 달력 아래에 넓게 배치되며, <code>▲</code>/<code>▼</code>로 행을 이동할 때 해당 행의 <strong>시정표 시간도 함께 이동</strong>합니다.</p>
-      <p><strong>3. 일정변동:</strong> 날짜는 <code>MM-DD(요일)</code>로 표시되며, <code>매주 반복</code>과 <code>월~금</code> 요일 체크로 수·금 국악 수업 및 강사 배정 등을 한 번에 등록할 수 있습니다. 비고 칸을 넓게 두어 상세 메모를 적을 수 있습니다.</p>
-      <p><strong>4. 중요 메모:</strong> 분류와 고정 모두 <code>업무</code>, <code>학급</code>, <code>가정</code>, <code>기타(직접입력)</code>를 지원합니다.</p>
-      <p><strong>5. 학기말 감축기·전담 마무리:</strong> 학사일정 탭 가장 아랫쪽에 접기/펴기 상자로 배치되어 있으며 방학 시작 전날까지만 자동 적용됩니다.</p>
+      <p><strong>1. 상단 탭 이름 수정:</strong> 각 탭의 <code>✎</code> 아이콘이나 <code>⚙️ 설정</code>에서 상단 탭 이름을 자유롭게 바꿀 수 있습니다.</p>
+      <p><strong>2. 시간표·시정표 & 교시/행 이동:</strong> 자녀·아내·학년 시간표는 해당 탭을 선택했을 때만 표시되며, 행을 <code>▲</code>/<code>▼</code>로 옮기거나 <strong>교시 번호를 수정</strong>하면 해당 행의 <strong>시정표 시간도 함께 이동</strong>합니다.</p>
+      <p><strong>3. 업무 탭:</strong> 달력 날짜를 클릭하고 <code>업무</code> 탭에 가면 해당 날짜가 자동 반영되며, <code>업무 · 회의 · 가정 · 기타(직접입력)</code> 드롭다운과 함께 시간·장소를 기록할 수 있습니다.</p>
+      <p><strong>4. 일정변동:</strong> 날짜는 <code>월-일(요일)</code>로 표시되며, <code>매주 반복</code>과 <code>월~금</code> 요일 체크가 한 줄에 배치되어 있고 비고칸을 넓게 제공합니다.</p>
+      <p><strong>5. 중요 메모 & 학기말 감축기:</strong> 중요 메모는 <code>업무 · 학급 · 가정 · 기타(직접입력)</code> 드롭다운으로 선택하며, 학기말 감축기·전담 마무리는 학사일정 탭 맨 아래에서 접고 펼칠 수 있습니다.</p>
     </div>
   </div>
 </div>
@@ -966,7 +976,7 @@
 <script>
 const DEFAULT_FB_URL = 'https://class-calendar-a0279-default-rtdb.asia-southeast1.firebasedatabase.app';
 const DEFAULT_FB_PATH = 'schoolFamilyCalendar/main';
-const STORAGE_KEY = 'edu_family_calendar_v4';
+const STORAGE_KEY = 'edu_family_calendar_v5';
 const KOREAN_HOLIDAYS = {
   '2026-01-01':'신정','2026-02-16':'설날연휴','2026-02-17':'설날','2026-02-18':'설날연휴',
   '2026-03-01':'삼일절','2026-03-02':'대체공휴일','2026-05-05':'어린이날','2026-05-24':'부처님오신날',
@@ -980,6 +990,19 @@ const KOREAN_HOLIDAYS = {
 };
 const DAYS_KO = ['일','월','화','수','목','금','토'];
 const WEEKDAYS_5 = ['월','화','수','목','금'];
+const DEFAULT_TAB_LABELS = {
+  main:'📌 오늘 일정',
+  work:'💼 업무',
+  memo:'📌 중요 메모',
+  att:'📋 출결',
+  sub:'🔄 일정변동',
+  acad:'📅 학사일정',
+  counsel:'💬 학부모상담',
+  trip:'🧳 여행',
+  child:'🎒 자녀 시간표',
+  wife:'👩‍🏫 아내 전담',
+  grade:'🏫 학년시간표'
+};
 
 function pad2(n){ return String(n).padStart(2,'0'); }
 function toYMD(d){ return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`; }
@@ -1066,17 +1089,21 @@ function defaultState(){
   const today=toYMD(new Date());
   const y=new Date().getFullYear();
   return {
-    settings:{ className:'3학년 1반', childName:'자녀', wifeName:'아내', firebaseUrl:DEFAULT_FB_URL, firebasePath:DEFAULT_FB_PATH },
+    settings:{
+      className:'3학년 1반', childName:'자녀', wifeName:'아내',
+      firebaseUrl:DEFAULT_FB_URL, firebasePath:DEFAULT_FB_PATH,
+      tabLabels:{...DEFAULT_TAB_LABELS}
+    },
     ddays:[
       {id:'dd1', title:'여름방학', date:`${y}-07-24`},
       {id:'dd2', title:'겨울방학', date:`${y}-12-31`}
     ],
     events:[
       {id:'ev1', startDate:today, endDate:today, title:'학급 아침조회 및 생활안전 안내', category:'업무', color:'#2563eb', time:'08:50~09:00', place:'3-1반', memo:'', repeat:'none', repeatUntil:''},
-      {id:'ev2', startDate:today, endDate:today, title:'학년부 협의회', category:'업무', color:'#0d9488', time:'15:30~16:20', place:'교무실', memo:'주간 일정 점검', repeat:'none', repeatUntil:''}
+      {id:'ev2', startDate:today, endDate:today, title:'학년부 협의회', category:'회의', color:'#0d9488', time:'15:30~16:20', place:'교무실', memo:'주간 일정 점검', repeat:'none', repeatUntil:''}
     ],
     workMeetings:[
-      {id:'wm1', date:today, time:'15:30~16:20', place:'교무실', type:'학년회의', title:'학년부 주간업무 및 평가 협의', memo:'안건지 지참', syncCal:true}
+      {id:'wm1', date:today, type:'회의', time:'15:30~16:20', place:'교무실', title:'학년부 주간업무 및 평가 협의', memo:'안건지 지참', syncCal:true}
     ],
     todos:{
       [today]:[
@@ -1091,7 +1118,7 @@ function defaultState(){
     roster:['김민준','이서연','박지호','최수아','정도윤','강하은','윤시우','서지안'],
     attendance:[],
     substitutes:[
-      {id:'sub1', startDate:today, endDate:today, weeklyRepeat:true, days:['수','금'], period:'3~4', target:'3-1', subject:'국악', type:'강사', note:'김국악 강사 초빙 수업, 국악실 대관 및 북·장구 준비 확인'}
+      {id:'sub1', startDate:today, endDate:today, weeklyRepeat:true, days:['수','금'], period:'3~4', target:'3-1', note:'수·금 국악 수업 김국악 강사 초빙, 국악실 대관 및 장구·북 세팅'}
     ],
     academic:{
       summerStart:`${y}-07-24`, summerEnd:`${y}-08-18`,
@@ -1155,7 +1182,10 @@ function loadInitialState(){
     const p = JSON.parse(raw);
     return {
       ...base, ...p,
-      settings:{...base.settings, ...(p.settings||{})},
+      settings:{
+        ...base.settings, ...(p.settings||{}),
+        tabLabels:{...DEFAULT_TAB_LABELS, ...((p.settings && p.settings.tabLabels) || {})}
+      },
       academic:{...base.academic, ...(p.academic||{})},
       counsel:{...base.counsel, ...(p.counsel||{})},
       child:{...base.child, ...(p.child||{})},
@@ -1225,7 +1255,10 @@ async function fetchFromFirebase(force=false){
         const base = defaultState();
         state = {
           ...base, ...clean,
-          settings:{...base.settings, ...(clean.settings||{})},
+          settings:{
+            ...base.settings, ...(clean.settings||{}),
+            tabLabels:{...DEFAULT_TAB_LABELS, ...((clean.settings && clean.settings.tabLabels) || {})}
+          },
           academic:{...base.academic, ...(clean.academic||{})},
           counsel:{...base.counsel, ...(clean.counsel||{})},
           child:{...base.child, ...(clean.child||{})},
@@ -1245,7 +1278,10 @@ async function fetchFromFirebase(force=false){
   }
 }
 
-/* 행 이동 시 시정표 시간(time)도 함께 이동 */
+/* 시간표: 행 이동 시 시간(time) 함께 이동 + 교시 번호 수정 시 해당 교시 시간도 함께 이동 */
+function renumberPeriods(arr){
+  arr.forEach((row, i)=>{ row.period = i + 1; });
+}
 function moveTimetableRow(arr, idx, dir){
   const target = idx + dir;
   if(target < 0 || target >= arr.length) return;
@@ -1253,45 +1289,62 @@ function moveTimetableRow(arr, idx, dir){
   const temp = arr[idx];
   arr[idx] = arr[target];
   arr[target] = temp;
-  arr.forEach((row, i)=>{ row.period = i + 1; });
+  renumberPeriods(arr);
+  persistState();
+}
+function onPeriodInputChange(arr, idx, newPeriodVal){
+  const targetNum = parseInt(newPeriodVal, 10);
+  if(isNaN(targetNum) || targetNum < 1) return;
+  const targetIdx = Math.min(arr.length - 1, targetNum - 1);
+  if(targetIdx === idx){
+    renumberPeriods(arr);
+    persistState();
+    return;
+  }
+  pushUndoSnapshot();
+  const [moved] = arr.splice(idx, 1);
+  arr.splice(targetIdx, 0, moved);
+  renumberPeriods(arr);
   persistState();
 }
 
-const NAV_ITEMS = [
-  {id:'main', label:'📌 오늘 일정', panel:'panel-main'},
-  {id:'work', label:'💼 업무', panel:'panel-work'},
-  {id:'memo', label:'📌 중요 메모', panel:'panel-memo'},
-  {id:'att', label:'📋 출결', panel:'panel-att'},
-  {id:'sub', label:'🔄 일정변동', panel:'panel-sub'},
-  {id:'acad', label:'📅 학사일정', panel:'panel-acad'},
-  {id:'counsel', label:'💬 학부모상담', panel:'panel-counsel'},
-  {id:'trip', label:'🧳 여행', panel:'panel-trip'},
-  {id:'child', label:'🎒 자녀 시간표', panel:'panel-child'},
-  {id:'wife', label:'👩‍🏫 아내 방학', panel:'panel-wife'}
-];
+const NAV_IDS = ['main','work','memo','att','sub','acad','counsel','trip','child','wife','grade'];
 
+function getTabLabel(id){
+  return (state.settings?.tabLabels && state.settings.tabLabels[id]) || DEFAULT_TAB_LABELS[id] || id;
+}
 function renderNavTabs(){
   const nav = document.getElementById('main-nav-tabs');
-  nav.innerHTML = NAV_ITEMS.map(it=>
-    `<button class="nav-tab ${activeNavTab===it.id?'active':''}" onclick="switchNavTab('${it.id}')">${it.label}</button>`
-  ).join('');
+  nav.innerHTML = NAV_IDS.map(id=>{
+    const activeCls = activeNavTab===id ? 'active' : '';
+    return `<div class="nav-tab-item ${activeCls}">
+      <button type="button" class="nav-tab-btn" onclick="switchNavTab('${id}')">${escapeHtml(getTabLabel(id))}</button>
+      <button type="button" class="tab-edit-icon" title="탭 이름 수정" onclick="event.stopPropagation(); promptRenameTab('${id}')">✎</button>
+    </div>`;
+  }).join('');
+}
+function promptRenameTab(id){
+  const cur = getTabLabel(id);
+  const next = prompt('새 탭 이름을 입력하세요:', cur);
+  if(next === null) return;
+  const trimmed = next.trim();
+  if(!trimmed) return;
+  pushUndoSnapshot();
+  state.settings.tabLabels = {...DEFAULT_TAB_LABELS, ...(state.settings.tabLabels||{}), [id]: trimmed};
+  persistState();
+  renderNavTabs();
 }
 function switchNavTab(id){
   activeNavTab = id;
   renderNavTabs();
   document.querySelectorAll('.right-panel-wrap').forEach(el=>el.classList.remove('active'));
-  const item = NAV_ITEMS.find(x=>x.id===id) || NAV_ITEMS[0];
-  const target = document.getElementById(item.panel);
+  const target = document.getElementById('panel-' + id) || document.getElementById('panel-main');
   if(target) target.classList.add('active');
+  if(id === 'work'){
+    const wmDate = document.getElementById('wm-date');
+    if(wmDate) wmDate.value = selectedDate;
+  }
   renderActivePanel();
-}
-function switchRightPanel(panelId){
-  const item = NAV_ITEMS.find(x=>x.panel===panelId);
-  if(item) switchNavTab(item.id);
-}
-function scrollToBelowSection(boxId){
-  const el = document.getElementById(boxId);
-  if(el) el.scrollIntoView({behavior:'smooth', block:'start'});
 }
 function renderActivePanel(){
   if(activeNavTab==='main'){ renderDayPanel(); renderTodos(); }
@@ -1304,6 +1357,7 @@ function renderActivePanel(){
   else if(activeNavTab==='trip') renderTripTab();
   else if(activeNavTab==='child') renderChildTab();
   else if(activeNavTab==='wife') renderWifeTab();
+  else if(activeNavTab==='grade') renderGradeTab();
 }
 function switchSubTab(sub){
   activeSubTab = sub;
@@ -1365,15 +1419,36 @@ function occursOnDate(ev, ymd){
 function getWorkMeetingsOnDate(ymd){
   return (state.workMeetings||[]).filter(w=>w.date===ymd && w.syncCal!==false).map(w=>({
     id:'wm_cal_'+w.id, _wmId:w.id, startDate:w.date, endDate:w.date,
-    title:`[${w.type||'업무'}] ${w.title}`, category:'업무', color:'#0d9488',
+    title:`[${w.type||'업무'}] ${w.title}`, category:w.type||'업무', color:'#0d9488',
     time:w.time||'', place:w.place||'', memo:w.memo||'', repeat:'none', isWorkMeeting:true
+  }));
+}
+function getSubstitutesOnDate(ymd){
+  const dow = getDowKo(ymd);
+  return (state.substitutes||[]).filter(sub=>{
+    if(!sub.startDate) return false;
+    const endD = sub.endDate || sub.startDate;
+    if(ymd < sub.startDate || ymd > endD) return false;
+    if(Array.isArray(sub.days) && sub.days.length && !sub.days.includes(dow)) return false;
+    if(!sub.weeklyRepeat && Array.isArray(sub.days) && sub.days.length){
+      const s0 = parseYMD(sub.startDate), cur = parseYMD(ymd);
+      const weekDiff = Math.floor((cur - s0) / (7*86400000));
+      if(weekDiff > 0) return false;
+    }
+    return true;
+  }).map(sub=>({
+    id:'sub_cal_'+sub.id, startDate:ymd, endDate:ymd,
+    title:`[일정변동${sub.period?' '+sub.period+'교시':''}] ${sub.target||''} ${sub.note||''}`.trim(),
+    category:'변동', color:'#b45309', time:sub.period?`${sub.period}교시`:'', place:sub.target||'', memo:sub.note||'', repeat:'none', isSub:true
   }));
 }
 function getEventsOnDate(ymd){
   const filterCat = (document.getElementById('filter-cat')?.value || 'ALL').trim();
-  const baseEvs = state.events.filter(ev=>occursOnDate(ev, ymd));
-  const wmEvs = getWorkMeetingsOnDate(ymd);
-  const combined = [...baseEvs, ...wmEvs];
+  const combined = [
+    ...state.events.filter(ev=>occursOnDate(ev, ymd)),
+    ...getWorkMeetingsOnDate(ymd),
+    ...getSubstitutesOnDate(ymd)
+  ];
   if(!filterCat || filterCat.toUpperCase()==='ALL') return combined;
   return combined.filter(ev=>(ev.category||'').toLowerCase().includes(filterCat.toLowerCase()));
 }
@@ -1523,7 +1598,7 @@ function renderCalendar(){
     let kwHtml = '';
     if(holName) kwHtml += `<div class="cal-kw holiday-kw" title="${escapeHtml(holName)}">🇰🇷 ${escapeHtml(holName)}</div>`;
     evs.slice(0,3).forEach(ev=>{
-      const draggableAttr = ev.isWorkMeeting ? '' : `draggable="true" ondragstart="onEventDragStart(event,'${ev.id}')"`;
+      const draggableAttr = (ev.isWorkMeeting || ev.isSub) ? '' : `draggable="true" ondragstart="onEventDragStart(event,'${ev.id}')"`;
       kwHtml += `<div class="cal-kw" ${draggableAttr} onclick="event.stopPropagation(); selectDate('${ymd}'); toggleEventExpand('${ev.id}')" title="${escapeHtml(ev.title)}"><span class="dot" style="background:${ev.color||'#2563eb'}"></span><span>${escapeHtml(ev.title)}</span></div>`;
     });
     if(evs.length>3) kwHtml += `<div style="font-size:10px; color:var(--muted); font-weight:700;">+${evs.length-3}건 더</div>`;
@@ -1578,6 +1653,9 @@ function handleCalCellClick(ymd){
   selectDate(ymd);
   if(activeNavTab==='att'){
     document.getElementById(attDatePickTarget==='start'?'att-start':'att-end').value = ymd;
+  } else if(activeNavTab==='work'){
+    const wmDate = document.getElementById('wm-date');
+    if(wmDate) wmDate.value = ymd;
   }
 }
 function selectDate(ymd){
@@ -1586,6 +1664,8 @@ function selectDate(ymd){
   if(d && (d.getFullYear()!==currentMonth.getFullYear() || d.getMonth()!==currentMonth.getMonth())){
     currentMonth = new Date(d.getFullYear(), d.getMonth(), 1);
   }
+  const wmDate = document.getElementById('wm-date');
+  if(wmDate && activeNavTab==='work') wmDate.value = ymd;
   renderCalendar(); renderDayPanel(); renderTodos();
   if(activeNavTab==='att') renderAttendanceTab();
 }
@@ -1628,21 +1708,25 @@ function renderDayPanel(){
   document.getElementById('sel-date-title').textContent = `${selectedDate} (${getDowKo(selectedDate)}) ${hol?'· '+hol:''}`;
   const listEl = document.getElementById('sel-sched-list');
   const evs = getEventsOnDate(selectedDate);
+  const dayTodos = getTodosForDate(selectedDate);
 
   let html = '';
   if(hol){
     html += `<div class="sched-item" style="border-left-color:#dc2626;"><strong>🇰🇷 공휴일: ${escapeHtml(hol)}</strong></div>`;
   }
-  if(!evs.length && !hol){
-    html += `<div class="empty">선택한 날짜에 등록된 일정이 없습니다.</div>`;
-  } else {
+  if(evs.length){
     html += evs.map(ev=>{
       const isOpen = expandedEventId===ev.id;
       const meta = [ev.category, ev.time, ev.place].filter(Boolean).join(' · ');
-      const actionBtns = ev.isWorkMeeting
-        ? `<button class="sm" onclick="event.stopPropagation(); switchNavTab('work');">업무탭</button>`
-        : `<button class="sm" onclick="event.stopPropagation(); openEditEvent('${ev.id}')">수정</button>
+      let actionBtns = '';
+      if(ev.isWorkMeeting){
+        actionBtns = `<button class="sm" onclick="event.stopPropagation(); switchNavTab('work');">업무탭</button>`;
+      } else if(ev.isSub){
+        actionBtns = `<button class="sm" onclick="event.stopPropagation(); switchNavTab('sub');">일정변동</button>`;
+      } else {
+        actionBtns = `<button class="sm" onclick="event.stopPropagation(); openEditEvent('${ev.id}')">수정</button>
            <button class="sm danger" onclick="event.stopPropagation(); deleteEvent('${ev.id}')">삭제</button>`;
+      }
       return `<div class="sched-item ${isOpen?'open':''}" style="border-left-color:${ev.color||'#2563eb'}" onclick="toggleEventExpand('${ev.id}')">
         <div class="row" style="justify-content:space-between;">
           <div>
@@ -1655,9 +1739,23 @@ function renderDayPanel(){
       </div>`;
     }).join('');
   }
+  if(dayTodos.length){
+    html += `<div class="sched-item" style="border-left-color:#64748b; background:#f8fafc;">
+      <div class="row" style="justify-content:space-between; margin-bottom:4px;">
+        <strong>✅ 그날 할 일 (${dayTodos.length}건)</strong>
+        <button class="sm" onclick="event.stopPropagation(); switchSubTab('todo');">할 일 탭</button>
+      </div>
+      <div style="font-size:12.5px; display:flex; flex-direction:column; gap:2px;">
+        ${dayTodos.map(t=>`<div>${t.done?'☑':'☐'} <span style="${t.done?'text-decoration:line-through;color:var(--muted);':''}">${escapeHtml(t.text)}</span></div>`).join('')}
+      </div>
+    </div>`;
+  }
+  if(!hol && !evs.length && !dayTodos.length){
+    html = `<div class="empty">선택한 날짜에 등록된 일정이나 할 일이 없습니다.</div>`;
+  }
   listEl.innerHTML = html;
 
-  /* 자녀 한 칸, 아내 한 칸 요약 */
+  /* 자녀 한 칸, 아내 한 칸 각각 풀폭 세로 한 칸씩 차지 */
   const vac = getVacationInfoOnDate(selectedDate);
   const dow = parseYMD(selectedDate).getDay();
   const colMap = {1:'mon', 2:'tue', 3:'wed', 4:'thu', 5:'fri'};
@@ -1820,7 +1918,7 @@ function onTodoDrop(targetIdx){
   const [moved] = arr.splice(draggedTodoIdx,1);
   arr.splice(targetIdx,0,moved);
   draggedTodoIdx = null;
-  persistState(); renderTodos();
+  persistState(); renderTodos(); renderDayPanel();
 }
 function addTodo(){
   const inp = document.getElementById('todo-input');
@@ -1831,7 +1929,7 @@ function addTodo(){
   if(!state.todos[selectedDate]) state.todos[selectedDate] = [];
   state.todos[selectedDate].push({id:'td_'+Date.now(), text, done:false, repeat:rep});
   inp.value = '';
-  persistState(); renderTodos();
+  persistState(); renderTodos(); renderDayPanel();
 }
 function toggleTodo(id){
   pushUndoSnapshot();
@@ -1843,12 +1941,12 @@ function toggleTodo(id){
     const virt = getTodosForDate(selectedDate).find(x=>x.id===id);
     if(virt) state.todos[selectedDate].push({...virt, done:!virt.done, _virtual:false});
   }
-  persistState(); renderTodos();
+  persistState(); renderTodos(); renderDayPanel();
 }
 function deleteTodo(id){
   pushUndoSnapshot();
   if(state.todos[selectedDate]) state.todos[selectedDate] = state.todos[selectedDate].filter(x=>x.id!==id);
-  persistState(); renderTodos();
+  persistState(); renderTodos(); renderDayPanel();
 }
 function carryOverTodos(){
   const prevYmd = addDaysYMD(selectedDate, -1);
@@ -1860,10 +1958,24 @@ function carryOverTodos(){
     if(!state.todos[selectedDate].some(x=>x.text===u.text))
       state.todos[selectedDate].push({id:'td_'+Date.now()+'_'+Math.random().toString(36).slice(2,5), text:u.text, done:false, repeat:'none'});
   });
-  persistState(); renderTodos();
+  persistState(); renderTodos(); renderDayPanel();
 }
 
-/* 업무 탭 (회의/업무 시간 및 장소) */
+/* 업무 탭: 구분 드롭다운(업무, 회의, 가정, 기타(직접입력)) + 시간과 장소 */
+function onWorkTypeSelectChange(){
+  const sel = document.getElementById('wm-type-select');
+  const inp = document.getElementById('wm-type-custom');
+  if(!sel || !inp) return;
+  inp.style.display = sel.value === '기타' ? 'inline-block' : 'none';
+  if(sel.value === '기타') inp.focus();
+}
+function getWorkFormType(){
+  const sel = document.getElementById('wm-type-select')?.value || '업무';
+  if(sel === '기타'){
+    return (document.getElementById('wm-type-custom')?.value || '').trim() || '기타';
+  }
+  return sel;
+}
 function quickAddWorkMeeting(){
   const date = document.getElementById('wm-date').value || selectedDate;
   const title = document.getElementById('wm-title').value.trim();
@@ -1872,22 +1984,24 @@ function quickAddWorkMeeting(){
   state.workMeetings.push({
     id:'wm_'+Date.now(),
     date,
+    type:getWorkFormType(),
     time:document.getElementById('wm-time').value.trim(),
     place:document.getElementById('wm-place').value.trim(),
-    type:document.getElementById('wm-type').value.trim() || '학교회의',
     title,
     memo:document.getElementById('wm-memo').value.trim(),
     syncCal:document.getElementById('wm-sync-cal').checked
   });
   document.getElementById('wm-title').value = '';
   document.getElementById('wm-memo').value = '';
+  const customInp = document.getElementById('wm-type-custom');
+  if(customInp) customInp.value = '';
   persistState();
   renderWorkMeetingsTab(); renderCalendar(); renderDayPanel();
 }
 function addWorkMeetingRow(){
   pushUndoSnapshot();
   state.workMeetings.push({
-    id:'wm_'+Date.now(), date:selectedDate, time:'', place:'', type:'학교회의', title:'', memo:'', syncCal:true
+    id:'wm_'+Date.now(), date:selectedDate, type:'회의', time:'', place:'', title:'', memo:'', syncCal:true
   });
   renderWorkMeetingsTab();
 }
@@ -1899,32 +2013,68 @@ function saveWorkMeetings(){
 }
 function renderWorkMeetingsTab(){
   const dtEl = document.getElementById('wm-date');
-  if(dtEl && !dtEl.value) dtEl.value = selectedDate;
+  if(dtEl) dtEl.value = selectedDate;
   const tbody = document.getElementById('work-meeting-body');
   if(!tbody) return;
   const sorted = [...(state.workMeetings||[])].sort((a,b)=>(a.date||'').localeCompare(b.date||''));
   if(!sorted.length){ tbody.innerHTML='<tr><td colspan="7" class="empty">등록된 업무·회의 일정이 없습니다.</td></tr>'; return; }
   tbody.innerHTML = sorted.map(w=>{
     const realIdx = state.workMeetings.findIndex(x=>x.id===w.id);
+    const stdTypes = ['업무','회의','가정'];
+    const isStd = stdTypes.includes(w.type);
+    const selVal = isStd ? w.type : '기타';
     return `<tr>
       <td><input type="date" value="${escapeHtml(w.date||'')}" onchange="state.workMeetings[${realIdx}].date=this.value; persistState(); renderCalendar(); renderDayPanel();" /></td>
-      <td><input type="text" value="${escapeHtml(w.time||'')}" placeholder="시간" onchange="state.workMeetings[${realIdx}].time=this.value; persistState();" /></td>
-      <td><input type="text" value="${escapeHtml(w.place||'')}" placeholder="장소" onchange="state.workMeetings[${realIdx}].place=this.value; persistState();" /></td>
-      <td><input type="text" value="${escapeHtml(w.type||'')}" list="wm-type-datalist" onchange="state.workMeetings[${realIdx}].type=this.value; persistState();" /></td>
+      <td>
+        <select onchange="handleRowWorkTypeChange(${realIdx}, this)">
+          <option value="업무" ${selVal==='업무'?'selected':''}>업무</option>
+          <option value="회의" ${selVal==='회의'?'selected':''}>회의</option>
+          <option value="가정" ${selVal==='가정'?'selected':''}>가정</option>
+          <option value="기타" ${selVal==='기타'?'selected':''}>기타(직접입력)</option>
+        </select>
+        ${selVal==='기타' ? `<input type="text" value="${escapeHtml(w.type||'')}" placeholder="직접입력" onchange="state.workMeetings[${realIdx}].type=this.value.trim()||'기타'; persistState(); renderCalendar(); renderDayPanel();" />` : ''}
+      </td>
+      <td><input type="text" value="${escapeHtml(w.time||'')}" placeholder="시간" onchange="state.workMeetings[${realIdx}].time=this.value; persistState(); renderDayPanel();" /></td>
+      <td><input type="text" value="${escapeHtml(w.place||'')}" placeholder="장소" onchange="state.workMeetings[${realIdx}].place=this.value; persistState(); renderDayPanel();" /></td>
       <td><input class="left-align" type="text" value="${escapeHtml(w.title||'')}" placeholder="회의/업무 내용" onchange="state.workMeetings[${realIdx}].title=this.value; persistState(); renderCalendar(); renderDayPanel();" /></td>
       <td><input class="left-align" type="text" value="${escapeHtml(w.memo||'')}" placeholder="메모" onchange="state.workMeetings[${realIdx}].memo=this.value; persistState();" /></td>
       <td><button class="sm danger" onclick="pushUndoSnapshot(); state.workMeetings.splice(${realIdx},1); persistState(); renderWorkMeetingsTab(); renderCalendar(); renderDayPanel();">×</button></td>
     </tr>`;
   }).join('');
 }
+function handleRowWorkTypeChange(idx, selectEl){
+  pushUndoSnapshot();
+  if(selectEl.value === '기타'){
+    state.workMeetings[idx].type = state.workMeetings[idx].type && !['업무','회의','가정'].includes(state.workMeetings[idx].type)
+      ? state.workMeetings[idx].type : '기타';
+  } else {
+    state.workMeetings[idx].type = selectEl.value;
+  }
+  persistState();
+  renderWorkMeetingsTab(); renderCalendar(); renderDayPanel();
+}
 
-/* 중요 메모 (분류·고정: 업무, 학급, 가정, 기타(직접입력)) */
+/* 중요 메모: 드롭다운(업무·학급·가정·기타/직접입력) */
+function onMemoSelectChange(kind){
+  const sel = document.getElementById(kind==='cat' ? 'memo-cat-select' : 'memo-pin-select');
+  const inp = document.getElementById(kind==='cat' ? 'memo-cat-custom' : 'memo-pin-custom');
+  if(!sel || !inp) return;
+  inp.style.display = sel.value === '기타' ? 'inline-block' : 'none';
+  if(sel.value === '기타') inp.focus();
+}
+function getMemoSelectedValue(kind){
+  const sel = document.getElementById(kind==='cat' ? 'memo-cat-select' : 'memo-pin-select')?.value || '';
+  if(sel === '기타'){
+    return (document.getElementById(kind==='cat' ? 'memo-cat-custom' : 'memo-pin-custom')?.value || '').trim() || '기타';
+  }
+  return sel;
+}
 function addImportantMemo(){
   const title = document.getElementById('memo-title').value.trim();
   const content = document.getElementById('memo-content').value.trim();
   if(!title && !content) return alert('메모 제목이나 내용을 입력하세요.');
-  const cat = document.getElementById('memo-cat').value.trim() || '기타';
-  const pinZone = document.getElementById('memo-pin-zone').value.trim();
+  const cat = getMemoSelectedValue('cat') || '기타';
+  const pinZone = getMemoSelectedValue('pin');
   pushUndoSnapshot();
   state.memos.unshift({
     id:'m_'+Date.now(),
@@ -1936,6 +2086,10 @@ function addImportantMemo(){
   });
   document.getElementById('memo-title').value = '';
   document.getElementById('memo-content').value = '';
+  const cCust = document.getElementById('memo-cat-custom');
+  const pCust = document.getElementById('memo-pin-custom');
+  if(cCust) cCust.value = '';
+  if(pCust) pCust.value = '';
   persistState();
   renderMemoTab();
 }
@@ -1952,11 +2106,30 @@ function renderMemoTab(){
   if(!items.length){ list.innerHTML='<div class="empty">보관된 중요 메모가 없습니다.</div>'; return; }
   list.innerHTML = items.map(m=>{
     const realIdx = state.memos.findIndex(x=>x.id===m.id);
+    const stdCats = ['업무','학급','가정'];
+    const catSel = stdCats.includes(m.category) ? m.category : '기타';
+    const stdPins = ['','업무','학급','가정'];
+    const pinSel = stdPins.includes(m.pinZone||'') ? (m.pinZone||'') : '기타';
     return `<div class="memo-card ${m.pinZone?'pinned':''}">
       <div class="row" style="justify-content:space-between;">
         <div class="row">
-          <input type="text" value="${escapeHtml(m.category||'')}" list="memo-cat-datalist" style="width:86px; padding:2px 6px; font-size:12px;" onchange="state.memos[${realIdx}].category=this.value.trim()||'기타'; persistState(); renderMemoTab();" />
-          <input type="text" value="${escapeHtml(m.pinZone||'')}" list="memo-pin-datalist" placeholder="고정없음" style="width:105px; padding:2px 6px; font-size:12px;" onchange="state.memos[${realIdx}].pinZone=this.value.trim(); persistState(); renderMemoTab();" />
+          <select style="width:118px; padding:3px 6px; font-size:12px;" onchange="handleRowMemoChange(${realIdx},'category',this)">
+            <option value="업무" ${catSel==='업무'?'selected':''}>업무</option>
+            <option value="학급" ${catSel==='학급'?'selected':''}>학급</option>
+            <option value="가정" ${catSel==='가정'?'selected':''}>가정</option>
+            <option value="기타" ${catSel==='기타'?'selected':''}>기타(직접입력)</option>
+          </select>
+          ${catSel==='기타' ? `<input type="text" value="${escapeHtml(m.category||'')}" placeholder="분류입력" style="width:92px; padding:3px 6px; font-size:12px;" onchange="state.memos[${realIdx}].category=this.value.trim()||'기타'; persistState(); renderMemoTab();" />` : ''}
+
+          <select style="width:128px; padding:3px 6px; font-size:12px;" onchange="handleRowMemoChange(${realIdx},'pinZone',this)">
+            <option value="" ${pinSel===''?'selected':''}>고정:없음</option>
+            <option value="업무" ${pinSel==='업무'?'selected':''}>고정:업무</option>
+            <option value="학급" ${pinSel==='학급'?'selected':''}>고정:학급</option>
+            <option value="가정" ${pinSel==='가정'?'selected':''}>고정:가정</option>
+            <option value="기타" ${pinSel==='기타'?'selected':''}>고정:기타(직접입력)</option>
+          </select>
+          ${pinSel==='기타' ? `<input type="text" value="${escapeHtml(m.pinZone||'')}" placeholder="고정입력" style="width:92px; padding:3px 6px; font-size:12px;" onchange="state.memos[${realIdx}].pinZone=this.value.trim(); persistState(); renderMemoTab();" />` : ''}
+
           <strong>${escapeHtml(m.title)}</strong>
         </div>
         <div class="row">
@@ -1967,6 +2140,18 @@ function renderMemoTab(){
       <div style="white-space:pre-wrap; font-size:13px; color:#1e293b;">${escapeHtml(m.content)}</div>
     </div>`;
   }).join('');
+}
+function handleRowMemoChange(idx, field, selectEl){
+  pushUndoSnapshot();
+  const baseList = field==='category' ? ['업무','학급','가정'] : ['','업무','학급','가정'];
+  if(selectEl.value === '기타'){
+    state.memos[idx][field] = (state.memos[idx][field] && !baseList.includes(state.memos[idx][field]))
+      ? state.memos[idx][field] : '기타';
+  } else {
+    state.memos[idx][field] = selectEl.value;
+  }
+  persistState();
+  renderMemoTab();
 }
 
 /* 출결 관리 */
@@ -2008,10 +2193,9 @@ function renderAttendanceTab(){
     const d1 = parseYMD(rec.startDate), d2 = parseYMD(rec.endDate || rec.startDate);
     if(!d1 || !d2) return;
     let cur = new Date(d1.getFullYear(), d1.getMonth(), d1.getDate());
-    let totalDays = 0, monthDays = 0;
+    let monthDays = 0;
     while(cur <= d2){
       const ymd = toYMD(cur);
-      totalDays++;
       if(ymd.startsWith(monthPrefix)){
         monthDays++;
         if(counts[rec.type]!==undefined) counts[rec.type]++;
@@ -2022,7 +2206,7 @@ function renderAttendanceTab(){
       cur.setDate(cur.getDate()+1);
     }
     if(monthDays > 0){
-      whoDetail.push(`${rec.student} · ${rec.type} ${monthDays}일 (${rec.startDate}${rec.endDate && rec.endDate!==rec.startDate ? '~'+rec.endDate : ''})${rec.reason?' - '+rec.reason:''}`);
+      whoDetail.push(`${rec.student} · ${rec.type} ${monthDays}일 (${toMDKo(rec.startDate)}${rec.endDate && rec.endDate!==rec.startDate ? '~'+toMDKo(rec.endDate) : ''})${rec.reason?' - '+rec.reason:''}`);
     }
   });
 
@@ -2043,7 +2227,7 @@ function renderAttendanceTab(){
   recList.innerHTML = recent.length ? recent.map(r=>{
     const realIdx = state.attendance.findIndex(x=>x.id===r.id);
     return `<div class="todo-row">
-      <div style="font-size:12.5px;"><strong>${escapeHtml(r.student)}</strong> · <span class="badge">${escapeHtml(r.type)}</span> ${escapeHtml(r.startDate)}${r.endDate && r.endDate!==r.startDate ? '~'+escapeHtml(r.endDate) : ''} ${r.reason?'('+escapeHtml(r.reason)+')':''}</div>
+      <div style="font-size:12.5px;"><strong>${escapeHtml(r.student)}</strong> · <span class="badge">${escapeHtml(r.type)}</span> ${escapeHtml(toMDKo(r.startDate))}${r.endDate && r.endDate!==r.startDate ? '~'+escapeHtml(toMDKo(r.endDate)) : ''} ${r.reason?'('+escapeHtml(r.reason)+')':''}</div>
       <button class="sm danger" onclick="pushUndoSnapshot(); state.attendance.splice(${realIdx},1); persistState(); renderAttendanceTab();">삭제</button>
     </div>`;
   }).join('') : '<div class="empty">등록된 출결 기록이 없습니다.</div>';
@@ -2090,7 +2274,7 @@ async function handleRosterPDF(ev){
   pushUndoSnapshot(); state.roster = [...new Set([...state.roster, ...tokens])]; persistState(); renderAttendanceTab(); ev.target.value='';
 }
 function copyAttendanceText(){
-  const lines = state.attendance.map(r=>`${r.student} | ${r.type} | ${r.startDate}~${r.endDate} | ${r.reason||''}`);
+  const lines = state.attendance.map(r=>`${r.student} | ${r.type} | ${toMDKo(r.startDate)}~${toMDKo(r.endDate)} | ${r.reason||''}`);
   navigator.clipboard?.writeText(lines.join('\n'));
   alert('출결 내역이 복사되었습니다.');
 }
@@ -2098,39 +2282,37 @@ function exportAttendanceExcel(){
   downloadExcelFromRows('출결현황.xlsx', '출결', [['학생','구분','시작일','종료일','사유'], ...state.attendance.map(r=>[r.student,r.type,r.startDate,r.endDate,r.reason||''])]);
 }
 
-/* 일정변동 (날짜 월일(요일), 매주 반복, 요일 체크, 보결/보강/강사/직접입력, 넓은 비고칸) */
+/* 일정변동: 과목/구분 없음 · 월-일(요일) · 매주반복·요일 한 줄 · 넓은 비고칸 */
 function renderSubTab(){
   const tbody = document.getElementById('sub-list-body');
   if(!tbody) return;
   const rows = state.substitutes || [];
-  if(!rows.length){ tbody.innerHTML='<tr><td colspan="9" class="empty">등록된 일정변동이 없습니다.</td></tr>'; return; }
+  if(!rows.length){ tbody.innerHTML='<tr><td colspan="7" class="empty">등록된 일정변동이 없습니다.</td></tr>'; return; }
   tbody.innerHTML = rows.map((r,idx)=>{
     const daysArr = Array.isArray(r.days) ? r.days : [];
     const dayChecks = WEEKDAYS_5.map(d=>{
       const checked = daysArr.includes(d) ? 'checked' : '';
-      return `<label style="font-size:11px; margin-right:2px;"><input type="checkbox" ${checked} onchange="toggleSubDay(${idx},'${d}',this.checked)" />${d}</label>`;
+      return `<label><input type="checkbox" ${checked} onchange="toggleSubDay(${idx},'${d}',this.checked); renderCalendar(); renderDayPanel();" />${d}</label>`;
     }).join('');
     return `<tr>
       <td>
-        <input type="date" value="${escapeHtml(r.startDate||'')}" onchange="state.substitutes[${idx}].startDate=this.value; persistState(); renderSubTab();" />
-        <div style="font-size:11px; color:var(--primary); font-weight:700;">${escapeHtml(toMDKo(r.startDate))}</div>
+        <input type="date" value="${escapeHtml(r.startDate||'')}" onchange="state.substitutes[${idx}].startDate=this.value; persistState(); renderSubTab(); renderCalendar(); renderDayPanel();" />
+        <div style="font-size:11.5px; color:var(--primary); font-weight:700; margin-top:2px;">${escapeHtml(toMDKo(r.startDate))}</div>
       </td>
       <td>
-        <input type="date" value="${escapeHtml(r.endDate||'')}" onchange="state.substitutes[${idx}].endDate=this.value; persistState(); renderSubTab();" />
-        <div style="font-size:11px; color:var(--primary); font-weight:700;">${escapeHtml(toMDKo(r.endDate))}</div>
+        <input type="date" value="${escapeHtml(r.endDate||'')}" onchange="state.substitutes[${idx}].endDate=this.value; persistState(); renderSubTab(); renderCalendar(); renderDayPanel();" />
+        <div style="font-size:11.5px; color:var(--primary); font-weight:700; margin-top:2px;">${escapeHtml(toMDKo(r.endDate))}</div>
       </td>
-      <td style="text-align:left;">
-        <label style="display:block; font-size:11.5px; font-weight:700; margin-bottom:2px;">
-          <input type="checkbox" ${r.weeklyRepeat?'checked':''} onchange="state.substitutes[${idx}].weeklyRepeat=this.checked; persistState();" /> 매주 반복
-        </label>
-        <div>${dayChecks}</div>
+      <td>
+        <div class="sub-inline-rep">
+          <label style="font-weight:700;"><input type="checkbox" ${r.weeklyRepeat?'checked':''} onchange="state.substitutes[${idx}].weeklyRepeat=this.checked; persistState(); renderCalendar(); renderDayPanel();" />매주</label>
+          ${dayChecks}
+        </div>
       </td>
-      <td><input type="text" value="${escapeHtml(r.period||'')}" placeholder="교시" onchange="state.substitutes[${idx}].period=this.value; persistState();" /></td>
-      <td><input type="text" value="${escapeHtml(r.target||'')}" placeholder="학급/대상" onchange="state.substitutes[${idx}].target=this.value; persistState();" /></td>
-      <td><input type="text" value="${escapeHtml(r.subject||'')}" placeholder="국악 등" onchange="state.substitutes[${idx}].subject=this.value; persistState();" /></td>
-      <td><input type="text" value="${escapeHtml(r.type||'')}" list="sub-type-datalist" placeholder="보결/보강/강사" onchange="state.substitutes[${idx}].type=this.value; persistState();" /></td>
-      <td><textarea rows="2" style="width:100%; min-width:190px; resize:vertical;" placeholder="강사명, 준비물, 장소, 상세 메모..." onchange="state.substitutes[${idx}].note=this.value; persistState();">${escapeHtml(r.note||'')}</textarea></td>
-      <td><button class="sm danger" onclick="pushUndoSnapshot(); state.substitutes.splice(${idx},1); persistState(); renderSubTab();">×</button></td>
+      <td><input type="text" value="${escapeHtml(r.period||'')}" placeholder="3~4" onchange="state.substitutes[${idx}].period=this.value; persistState(); renderCalendar(); renderDayPanel();" /></td>
+      <td><input type="text" value="${escapeHtml(r.target||'')}" placeholder="3-1" onchange="state.substitutes[${idx}].target=this.value; persistState(); renderCalendar(); renderDayPanel();" /></td>
+      <td><textarea class="left-align" rows="2" style="width:100%; min-width:220px; resize:vertical;" placeholder="수·금 국악 수업, 강사명, 준비물 등 메모..." onchange="state.substitutes[${idx}].note=this.value; persistState(); renderCalendar(); renderDayPanel();">${escapeHtml(r.note||'')}</textarea></td>
+      <td><button class="sm danger" onclick="pushUndoSnapshot(); state.substitutes.splice(${idx},1); persistState(); renderSubTab(); renderCalendar(); renderDayPanel();">×</button></td>
     </tr>`;
   }).join('');
 }
@@ -2144,18 +2326,18 @@ function toggleSubDay(idx, day, checked){
 function addSubstituteRow(){
   pushUndoSnapshot();
   state.substitutes.push({
-    id:'sub_'+Date.now(), startDate:selectedDate, endDate:selectedDate,
-    weeklyRepeat:true, days:['수','금'], period:'', target:'', subject:'', type:'강사', note:''
+    id:'sub_'+Date.now(), startDate:selectedDate, endDate:addDaysYMD(selectedDate, 14),
+    weeklyRepeat:true, days:['수','금'], period:'', target:'', note:''
   });
-  persistState(); renderSubTab();
+  persistState(); renderSubTab(); renderCalendar(); renderDayPanel();
 }
 function saveSubData(){
-  pushUndoSnapshot(); persistState(); renderSubTab(); alert('일정변동이 저장되었습니다.');
+  pushUndoSnapshot(); persistState(); renderSubTab(); renderCalendar(); renderDayPanel(); alert('일정변동이 저장되었습니다.');
 }
 function downloadSubExcel(){
   downloadExcelFromRows('일정변동_양식.xlsx', '일정변동', [
-    ['시작일','종료일','매주반복','요일','교시','대상','과목','구분','비고'],
-    ...state.substitutes.map(r=>[r.startDate,r.endDate,r.weeklyRepeat?'Y':'N',(r.days||[]).join(','),r.period,r.target,r.subject,r.type,r.note||''])
+    ['시작일','종료일','매주반복','요일','교시','대상','비고'],
+    ...state.substitutes.map(r=>[r.startDate,r.endDate,r.weeklyRepeat?'Y':'N',(r.days||[]).join(','),r.period,r.target,r.note||''])
   ]);
 }
 async function handleSubExcel(ev){
@@ -2170,23 +2352,23 @@ async function handleSubExcel(ev){
       weeklyRepeat:/^(y|yes|true|1|매주)$/i.test(String(r[2]||'')),
       days:String(r[3]||'').split(/[,·\s]+/).map(s=>s.trim()).filter(s=>WEEKDAYS_5.includes(s)),
       period:String(r[4]||'').trim(), target:String(r[5]||'').trim(),
-      subject:String(r[6]||'').trim(), type:String(r[7]||'보결').trim(), note:String(r[8]||'').trim()
+      note:String(r[6]||'').trim()
     });
   });
-  persistState(); renderSubTab(); ev.target.value='';
+  persistState(); renderSubTab(); renderCalendar(); renderDayPanel(); ev.target.value='';
 }
 async function handleSubPDF(ev){
   const f = ev.target.files[0]; if(!f) return;
   const txt = await readPDFText(f);
   if(txt.trim()){
     pushUndoSnapshot();
-    state.substitutes.push({id:'sub_'+Date.now(), startDate:selectedDate, endDate:selectedDate, weeklyRepeat:false, days:[], period:'', target:'', subject:'', type:'보결', note:txt.trim().slice(0,500)});
-    persistState(); renderSubTab();
+    state.substitutes.push({id:'sub_'+Date.now(), startDate:selectedDate, endDate:selectedDate, weeklyRepeat:false, days:[], period:'', target:'', note:txt.trim().slice(0,500)});
+    persistState(); renderSubTab(); renderCalendar(); renderDayPanel();
   }
   ev.target.value='';
 }
 
-/* 학사일정 (학기말 감축기·전담 마무리는 가장 아랫쪽에 접기/펴기) */
+/* 학사일정: 학기말 감축기·전담 마무리는 가장 아랫쪽에 접기/펴기 */
 function syncCutFoldIcon(){
   const box = document.getElementById('cut-fold-box');
   const ind = document.getElementById('cut-fold-indicator');
@@ -2212,7 +2394,7 @@ function renderAcadTab(){
 
   const cutRange = getEffectiveCutRange();
   document.getElementById('cut-effective-info').textContent = cutRange
-    ? `실제 적용 기간: ${cutRange.start} ~ ${cutRange.end} (최대 ${ac.cutMaxPeriod||5}교시, 방학 시작 전날까지 제한)`
+    ? `실제 적용 기간: ${toMDKo(cutRange.start)} ~ ${toMDKo(cutRange.end)} (최대 ${ac.cutMaxPeriod||5}교시, 방학 시작 전날까지 제한)`
     : '감축기 미설정 또는 방학일과 겹쳐 비활성 상태입니다.';
 
   const workWrap = document.getElementById('my-vac-work-list');
@@ -2353,7 +2535,7 @@ async function handleCounselPDF(ev){
   ev.target.value='';
 }
 function copyCounselText(){
-  const txt = state.counsel.records.map(r=>`${r.done?'[완료]':'[예정]'} ${r.date} ${r.student} (${r.parent}) ${r.time} ${r.phone} ${r.method}`).join('\n');
+  const txt = state.counsel.records.map(r=>`${r.done?'[완료]':'[예정]'} ${toMDKo(r.date)} ${r.student} (${r.parent}) ${r.time} ${r.phone} ${r.method}`).join('\n');
   navigator.clipboard?.writeText(txt); alert('상담 목록이 복사되었습니다.');
 }
 function exportCounselExcel(){
@@ -2429,7 +2611,24 @@ async function handleTripPDF(ev){
   ev.target.value='';
 }
 
-/* 자녀 · 아내 전담 · 학년시간표 렌더링 (행 이동 시 시간도 함께 이동) */
+/* 공통 시간표 테이블 빌더: 행 이동 시 시간 이동 + 교시 번호 변경 시 시간 이동 */
+function buildTimetableRowsHtml(arr, stateKey, onAfterChangeFn){
+  return (arr||[]).map((r,idx)=>`<tr>
+    <td>
+      <button type="button" class="sm" onclick="moveTimetableRow(${stateKey},${idx},-1); ${onAfterChangeFn}();">▲</button>
+      <button type="button" class="sm" onclick="moveTimetableRow(${stateKey},${idx},1); ${onAfterChangeFn}();">▼</button>
+    </td>
+    <td><input type="number" min="1" max="12" value="${r.period || (idx+1)}" onchange="onPeriodInputChange(${stateKey},${idx},this.value); ${onAfterChangeFn}();" /></td>
+    <td><input type="text" value="${escapeHtml(r.time||'')}" placeholder="09:00~09:40" onchange="${stateKey}[${idx}].time=this.value; persistState();" /></td>
+    <td><input type="text" value="${escapeHtml(r.mon||'')}" onchange="${stateKey}[${idx}].mon=this.value; persistState(); renderDayPanel();" /></td>
+    <td><input type="text" value="${escapeHtml(r.tue||'')}" onchange="${stateKey}[${idx}].tue=this.value; persistState(); renderDayPanel();" /></td>
+    <td><input type="text" value="${escapeHtml(r.wed||'')}" onchange="${stateKey}[${idx}].wed=this.value; persistState(); renderDayPanel();" /></td>
+    <td><input type="text" value="${escapeHtml(r.thu||'')}" onchange="${stateKey}[${idx}].thu=this.value; persistState(); renderDayPanel();" /></td>
+    <td><input type="text" value="${escapeHtml(r.fri||'')}" onchange="${stateKey}[${idx}].fri=this.value; persistState(); renderDayPanel();" /></td>
+    <td><button type="button" class="sm danger" onclick="pushUndoSnapshot(); ${stateKey}.splice(${idx},1); renumberPeriods(${stateKey}); persistState(); ${onAfterChangeFn}();">×</button></td>
+  </tr>`).join('');
+}
+
 function renderChildTab(){
   document.getElementById('child-sum-s').value = state.child.summerStart || '';
   document.getElementById('child-sum-e').value = state.child.summerEnd || '';
@@ -2445,21 +2644,7 @@ function renderChildTab(){
     <button class="sm danger" onclick="pushUndoSnapshot(); state.child.vacationAfterSchool.splice(${i},1); persistState(); renderChildTab(); renderDayPanel();">×</button>
   </div>`).join('') : '<div style="font-size:12px; color:var(--muted);">방학 중 방과후·돌봄 일정이 없습니다.</div>';
 
-  const ttBody = document.getElementById('child-tt-body');
-  ttBody.innerHTML = (state.child.timetable||[]).map((r,idx)=>`<tr>
-    <td>
-      <button class="sm" onclick="moveTimetableRow(state.child.timetable,${idx},-1); renderChildTab(); renderDayPanel();">▲</button>
-      <button class="sm" onclick="moveTimetableRow(state.child.timetable,${idx},1); renderChildTab(); renderDayPanel();">▼</button>
-    </td>
-    <td>${r.period || (idx+1)}교시</td>
-    <td><input type="text" value="${escapeHtml(r.time||'')}" placeholder="09:00~09:40" onchange="state.child.timetable[${idx}].time=this.value; persistState();" /></td>
-    <td><input type="text" value="${escapeHtml(r.mon||'')}" onchange="state.child.timetable[${idx}].mon=this.value; persistState(); renderDayPanel();" /></td>
-    <td><input type="text" value="${escapeHtml(r.tue||'')}" onchange="state.child.timetable[${idx}].tue=this.value; persistState(); renderDayPanel();" /></td>
-    <td><input type="text" value="${escapeHtml(r.wed||'')}" onchange="state.child.timetable[${idx}].wed=this.value; persistState(); renderDayPanel();" /></td>
-    <td><input type="text" value="${escapeHtml(r.thu||'')}" onchange="state.child.timetable[${idx}].thu=this.value; persistState(); renderDayPanel();" /></td>
-    <td><input type="text" value="${escapeHtml(r.fri||'')}" onchange="state.child.timetable[${idx}].fri=this.value; persistState(); renderDayPanel();" /></td>
-    <td><button class="sm danger" onclick="pushUndoSnapshot(); state.child.timetable.splice(${idx},1); state.child.timetable.forEach((x,i)=>x.period=i+1); persistState(); renderChildTab();">×</button></td>
-  </tr>`).join('');
+  document.getElementById('child-tt-body').innerHTML = buildTimetableRowsHtml(state.child.timetable, 'state.child.timetable', 'renderChildTab');
 
   const afBody = document.getElementById('child-after-body');
   afBody.innerHTML = (state.child.afterSchool||[]).map((a,idx)=>`<tr>
@@ -2514,6 +2699,8 @@ function renderWifeTab(){
     <input type="text" value="${escapeHtml(w.note||'')}" placeholder="출근 내용" style="flex:1;" onchange="state.wife.workDays[${i}].note=this.value; persistState(); renderDayPanel();" />
     <button class="sm danger" onclick="pushUndoSnapshot(); state.wife.workDays.splice(${i},1); persistState(); renderWifeTab(); renderCalendar(); renderDayPanel();">×</button>
   </div>`).join('') : '<div style="font-size:12px; color:var(--muted);">등록된 아내 방학 중 출근일이 없습니다.</div>';
+
+  document.getElementById('wife-tt-body').innerHTML = buildTimetableRowsHtml(state.wife.timetable, 'state.wife.timetable', 'renderWifeTab');
 }
 function addWifeWorkDay(){
   pushUndoSnapshot();
@@ -2534,59 +2721,24 @@ function resetWifeVacationToDefault(){
   state.wife.summerStart=''; state.wife.summerEnd=''; state.wife.winterStart=''; state.wife.winterEnd='';
   persistState(); renderWifeTab(); renderCalendar(); renderDayPanel();
 }
-function saveWife(){ pushUndoSnapshot(); persistState(); renderBelowTimetables(); renderWifeTab(); renderDayPanel(); alert('아내 전담 시간표 및 방학 정보가 저장되었습니다.'); }
-
-/* 달력 아래 전담·학년시간표 렌더링 */
-function renderBelowTimetables(){
-  const wBody = document.getElementById('wife-tt-body');
-  if(wBody){
-    wBody.innerHTML = (state.wife.timetable||[]).map((r,idx)=>`<tr>
-      <td>
-        <button class="sm" onclick="moveTimetableRow(state.wife.timetable,${idx},-1); renderBelowTimetables(); renderDayPanel();">▲</button>
-        <button class="sm" onclick="moveTimetableRow(state.wife.timetable,${idx},1); renderBelowTimetables(); renderDayPanel();">▼</button>
-      </td>
-      <td>${r.period || (idx+1)}교시</td>
-      <td><input type="text" value="${escapeHtml(r.time||'')}" placeholder="09:00~09:40" onchange="state.wife.timetable[${idx}].time=this.value; persistState();" /></td>
-      <td><input type="text" value="${escapeHtml(r.mon||'')}" onchange="state.wife.timetable[${idx}].mon=this.value; persistState(); renderDayPanel();" /></td>
-      <td><input type="text" value="${escapeHtml(r.tue||'')}" onchange="state.wife.timetable[${idx}].tue=this.value; persistState(); renderDayPanel();" /></td>
-      <td><input type="text" value="${escapeHtml(r.wed||'')}" onchange="state.wife.timetable[${idx}].wed=this.value; persistState(); renderDayPanel();" /></td>
-      <td><input type="text" value="${escapeHtml(r.thu||'')}" onchange="state.wife.timetable[${idx}].thu=this.value; persistState(); renderDayPanel();" /></td>
-      <td><input type="text" value="${escapeHtml(r.fri||'')}" onchange="state.wife.timetable[${idx}].fri=this.value; persistState(); renderDayPanel();" /></td>
-      <td><button class="sm danger" onclick="pushUndoSnapshot(); state.wife.timetable.splice(${idx},1); state.wife.timetable.forEach((x,i)=>x.period=i+1); persistState(); renderBelowTimetables();">×</button></td>
-    </tr>`).join('');
-  }
-
-  const gBody = document.getElementById('grade-tt-body');
-  if(gBody){
-    gBody.innerHTML = (state.grade.timetable||[]).map((r,idx)=>`<tr>
-      <td>
-        <button class="sm" onclick="moveTimetableRow(state.grade.timetable,${idx},-1); renderBelowTimetables();">▲</button>
-        <button class="sm" onclick="moveTimetableRow(state.grade.timetable,${idx},1); renderBelowTimetables();">▼</button>
-      </td>
-      <td>${r.period || (idx+1)}교시</td>
-      <td><input type="text" value="${escapeHtml(r.time||'')}" placeholder="09:00~09:40" onchange="state.grade.timetable[${idx}].time=this.value; persistState();" /></td>
-      <td><input type="text" value="${escapeHtml(r.mon||'')}" onchange="state.grade.timetable[${idx}].mon=this.value; persistState();" /></td>
-      <td><input type="text" value="${escapeHtml(r.tue||'')}" onchange="state.grade.timetable[${idx}].tue=this.value; persistState();" /></td>
-      <td><input type="text" value="${escapeHtml(r.wed||'')}" onchange="state.grade.timetable[${idx}].wed=this.value; persistState();" /></td>
-      <td><input type="text" value="${escapeHtml(r.thu||'')}" onchange="state.grade.timetable[${idx}].thu=this.value; persistState();" /></td>
-      <td><input type="text" value="${escapeHtml(r.fri||'')}" onchange="state.grade.timetable[${idx}].fri=this.value; persistState();" /></td>
-      <td><button class="sm danger" onclick="pushUndoSnapshot(); state.grade.timetable.splice(${idx},1); state.grade.timetable.forEach((x,i)=>x.period=i+1); persistState(); renderBelowTimetables();">×</button></td>
-    </tr>`).join('');
-  }
-}
 function addWifePeriodRow(){
   pushUndoSnapshot();
   const len = (state.wife.timetable||[]).length;
   state.wife.timetable.push({period:len+1, time:'', mon:'', tue:'', wed:'', thu:'', fri:''});
-  persistState(); renderBelowTimetables();
+  persistState(); renderWifeTab();
+}
+function saveWife(){ pushUndoSnapshot(); persistState(); renderWifeTab(); renderDayPanel(); alert('아내 전담 시간표 및 방학 정보가 저장되었습니다.'); }
+
+function renderGradeTab(){
+  document.getElementById('grade-tt-body').innerHTML = buildTimetableRowsHtml(state.grade.timetable, 'state.grade.timetable', 'renderGradeTab');
 }
 function addGradePeriodRow(){
   pushUndoSnapshot();
   const len = (state.grade.timetable||[]).length;
   state.grade.timetable.push({period:len+1, time:'', mon:'', tue:'', wed:'', thu:'', fri:''});
-  persistState(); renderBelowTimetables();
+  persistState(); renderGradeTab();
 }
-function saveGrade(){ pushUndoSnapshot(); persistState(); renderBelowTimetables(); alert('학년시간표·시정표가 저장되었습니다.'); }
+function saveGrade(){ pushUndoSnapshot(); persistState(); renderGradeTab(); alert('학년시간표·시정표가 저장되었습니다.'); }
 
 /* 시간표 엑셀/PDF 다운로드 및 업로드 */
 function downloadTimetableExcel(filename, rows){
@@ -2632,8 +2784,8 @@ async function applyTimetableSpreadsheet(file, targetArr){
   persistState();
 }
 async function handleChildExcel(ev){ const f=ev.target.files[0]; if(!f) return; await applyTimetableSpreadsheet(f, state.child.timetable); renderChildTab(); renderDayPanel(); ev.target.value=''; }
-async function handleWifeExcel(ev){ const f=ev.target.files[0]; if(!f) return; await applyTimetableSpreadsheet(f, state.wife.timetable); renderBelowTimetables(); renderDayPanel(); ev.target.value=''; }
-async function handleGradeExcel(ev){ const f=ev.target.files[0]; if(!f) return; await applyTimetableSpreadsheet(f, state.grade.timetable); renderBelowTimetables(); ev.target.value=''; }
+async function handleWifeExcel(ev){ const f=ev.target.files[0]; if(!f) return; await applyTimetableSpreadsheet(f, state.wife.timetable); renderWifeTab(); renderDayPanel(); ev.target.value=''; }
+async function handleGradeExcel(ev){ const f=ev.target.files[0]; if(!f) return; await applyTimetableSpreadsheet(f, state.grade.timetable); renderGradeTab(); ev.target.value=''; }
 async function handleChildPDF(ev){ const f=ev.target.files[0]; if(!f) return; const t=await readPDFText(f); if(t) alert('PDF 내용 추출 완료:\n'+t.slice(0,200)); ev.target.value=''; }
 async function handleWifePDF(ev){ const f=ev.target.files[0]; if(!f) return; const t=await readPDFText(f); if(t) alert('PDF 내용 추출 완료:\n'+t.slice(0,200)); ev.target.value=''; }
 async function handleGradePDF(ev){ const f=ev.target.files[0]; if(!f) return; const t=await readPDFText(f); if(t) alert('PDF 내용 추출 완료:\n'+t.slice(0,200)); ev.target.value=''; }
@@ -2645,7 +2797,7 @@ function openFullDayPopup(){
   const wms = (state.workMeetings||[]).filter(w=>w.date===selectedDate);
   const todos = getTodosForDate(selectedDate);
   document.getElementById('fullday-body').innerHTML = `
-    <div><strong>📌 일정 (${evs.length}건)</strong><br>${evs.map(e=>`• ${escapeHtml(e.title)} [${escapeHtml(e.time||'')} ${escapeHtml(e.place||'')}]`).join('<br>') || '없음'}</div>
+    <div><strong>📌 일정·변동 (${evs.length}건)</strong><br>${evs.map(e=>`• ${escapeHtml(e.title)} [${escapeHtml(e.time||'')} ${escapeHtml(e.place||'')}]`).join('<br>') || '없음'}</div>
     <div><strong>💼 업무·회의 (${wms.length}건)</strong><br>${wms.map(w=>`• [${escapeHtml(w.type||'')}] ${escapeHtml(w.title)} (${escapeHtml(w.time||'')} / ${escapeHtml(w.place||'')})`).join('<br>') || '없음'}</div>
     <div><strong>✅ 할 일 (${todos.length}건)</strong><br>${todos.map(t=>`${t.done?'☑':'☐'} ${escapeHtml(t.text)}`).join('<br>') || '없음'}</div>
   `;
@@ -2662,11 +2814,11 @@ function renderSearch(){
   const hits = [];
   state.events.forEach(e=>{
     if((e.title||'').toLowerCase().includes(q) || (e.memo||'').toLowerCase().includes(q) || (e.place||'').toLowerCase().includes(q))
-      hits.push({ymd:e.startDate, label:`[일정] ${e.title}`, sub:`${e.startDate} ${e.place||''}`, onClick:()=>selectDate(e.startDate)});
+      hits.push({ymd:e.startDate, label:`[일정] ${e.title}`, sub:`${toMDKo(e.startDate)} ${e.place||''}`, onClick:()=>selectDate(e.startDate)});
   });
   (state.workMeetings||[]).forEach(w=>{
     if((w.title||'').toLowerCase().includes(q) || (w.place||'').toLowerCase().includes(q) || (w.memo||'').toLowerCase().includes(q))
-      hits.push({ymd:w.date, label:`[업무·회의] ${w.title}`, sub:`${w.date} ${w.time||''} @ ${w.place||''}`, onClick:()=>{ selectDate(w.date); switchNavTab('work'); }});
+      hits.push({ymd:w.date, label:`[업무·회의:${w.type}] ${w.title}`, sub:`${toMDKo(w.date)} ${w.time||''} @ ${w.place||''}`, onClick:()=>{ selectDate(w.date); switchNavTab('work'); }});
   });
   (state.memos||[]).forEach(m=>{
     if((m.title||'').toLowerCase().includes(q) || (m.content||'').toLowerCase().includes(q) || (m.category||'').toLowerCase().includes(q))
@@ -2682,18 +2834,30 @@ function searchHitAction(i){
 }
 function clearSearch(){ document.getElementById('global-search').value=''; document.getElementById('search-box').style.display='none'; }
 
-/* 설정 & 백업 */
+/* 설정 & 탭 이름 수정 & 백업 */
 function openSettingsModal(){
   document.getElementById('set-class').value = state.settings.className || '';
   document.getElementById('set-child').value = state.settings.childName || '';
   document.getElementById('set-wife').value = state.settings.wifeName || '';
   document.getElementById('set-fb-url').value = state.settings.firebaseUrl || DEFAULT_FB_URL;
   document.getElementById('set-fb-path').value = state.settings.firebasePath || DEFAULT_FB_PATH;
+
+  const grid = document.getElementById('set-tab-labels-grid');
+  grid.innerHTML = NAV_IDS.map(id=>`<div class="field">
+    <label>${escapeHtml(DEFAULT_TAB_LABELS[id])}</label>
+    <input type="text" data-tab-id="${id}" value="${escapeHtml(getTabLabel(id))}" />
+  </div>`).join('');
   openModal('modal-settings');
 }
 const origOpenModal = openModal;
 openModal = function(id){ if(id==='modal-settings'){ openSettingsModal(); return; } origOpenModal(id); };
 
+function resetTabLabels(){
+  document.querySelectorAll('#set-tab-labels-grid input[data-tab-id]').forEach(inp=>{
+    const id = inp.dataset.tabId;
+    inp.value = DEFAULT_TAB_LABELS[id] || id;
+  });
+}
 function saveSettings(){
   pushUndoSnapshot();
   state.settings.className = document.getElementById('set-class').value.trim() || '3학년 1반';
@@ -2701,6 +2865,15 @@ function saveSettings(){
   state.settings.wifeName = document.getElementById('set-wife').value.trim() || '아내';
   state.settings.firebaseUrl = document.getElementById('set-fb-url').value.trim() || DEFAULT_FB_URL;
   state.settings.firebasePath = document.getElementById('set-fb-path').value.trim() || DEFAULT_FB_PATH;
+
+  const nextLabels = {...DEFAULT_TAB_LABELS};
+  document.querySelectorAll('#set-tab-labels-grid input[data-tab-id]').forEach(inp=>{
+    const id = inp.dataset.tabId;
+    const val = inp.value.trim();
+    if(val) nextLabels[id] = val;
+  });
+  state.settings.tabLabels = nextLabels;
+
   document.getElementById('hdr-class').textContent = state.settings.className;
   persistState();
   closeModal('modal-settings');
@@ -2745,7 +2918,6 @@ function renderAll(){
   renderCalendar();
   renderDayPanel();
   renderTodos();
-  renderBelowTimetables();
   renderActivePanel();
 }
 
