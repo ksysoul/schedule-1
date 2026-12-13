@@ -1884,6 +1884,10 @@ function quickAddEvent(){
   renderCalendar(); renderDayPanel();
 }
 function openModal(id){
+  if(id==='modal-settings'){
+    openSettingsModal();
+    return;
+  }
   if(id==='modal-event' && !document.getElementById('ev-edit-id').value){
     document.getElementById('ev-modal-title').textContent = '일정 등록';
     document.getElementById('ev-start').value = selectedDate;
@@ -1897,11 +1901,11 @@ function openModal(id){
     document.getElementById('ev-repeat-until').value = '';
     document.getElementById('ev-memo').value = '';
   }
-  document.getElementById(id).classList.add('open');
+  document.getElementById(id)?.classList.add('open');
 }
 function closeModal(id){
   if(id==='modal-event') document.getElementById('ev-edit-id').value = '';
-  document.getElementById(id).classList.remove('open');
+  document.getElementById(id)?.classList.remove('open');
 }
 function openEditEvent(id){
   const ev = state.events.find(x=>x.id===id);
@@ -2918,7 +2922,7 @@ function searchHitAction(i){
 }
 function clearSearch(){ document.getElementById('global-search').value=''; document.getElementById('search-box').style.display='none'; }
 
-/* 설정 & 탭 이름 수정 & 백업 */
+/* 설정 & 탭 이름 수정 & 백업 (무한 재귀 제거 완료) */
 function openSettingsModal(){
   document.getElementById('set-class').value = state.settings.className || '';
   document.getElementById('set-child').value = state.settings.childName || '';
@@ -2931,10 +2935,8 @@ function openSettingsModal(){
     <label>${escapeHtml(DEFAULT_TAB_LABELS[id])}</label>
     <input type="text" data-tab-id="${id}" value="${escapeHtml(getTabLabel(id))}" />
   </div>`).join('');
-  openModal('modal-settings');
+  document.getElementById('modal-settings')?.classList.add('open');
 }
-const origOpenModal = openModal;
-openModal = function(id){ if(id==='modal-settings'){ openSettingsModal(); return; } origOpenModal(id); };
 
 function resetTabLabels(){
   document.querySelectorAll('#set-tab-labels-grid input[data-tab-id]').forEach(inp=>{
