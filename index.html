@@ -7,6 +7,8 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <style>
   :root {
     --bg:#f8fafc; --card:#ffffff; --surface:#f1f5f9; --border:#cbd5e1; --border-strong:#94a3b8;
@@ -36,12 +38,17 @@
   #backup-banner { display:none; background:#fffbeb; border-bottom:1px solid #fcd34d; color:#92400e; padding:8px 18px; align-items:center; justify-content:space-between; gap:8px; }
 
   .nav-tabs { display:flex; align-items:center; gap:5px; padding:9px 18px 0; border-bottom:1px solid var(--border); background:#fff; overflow-x:auto; }
-  .nav-tab-item { display:inline-flex; align-items:center; gap:4px; padding:7px 10px; border:1px solid transparent; border-bottom:none; border-radius:8px 8px 0 0; background:var(--surface); color:var(--muted); font-weight:700; white-space:nowrap; }
+  .nav-tab-item { flex-shrink:0; cursor:grab; display:inline-flex; align-items:center; gap:4px; padding:7px 10px; border:1px solid transparent; border-bottom:none; border-radius:8px 8px 0 0; background:var(--surface); color:var(--muted); font-weight:700; white-space:nowrap; }
   .nav-tab-item.active { background:#fff; color:var(--primary); border-color:var(--border); border-bottom:2px solid #fff; margin-bottom:-1px; }
   .nav-tab-btn { border:none; background:transparent; color:inherit; font-weight:700; padding:0 2px; }
   .nav-tab-btn:hover { background:transparent; }
   .tab-edit-icon { border:none; background:transparent; color:#94a3b8; font-size:11px; padding:1px 3px; border-radius:4px; }
   .tab-edit-icon:hover { color:var(--primary); background:var(--primary-soft); }
+  .tab-edit-icon:disabled { opacity:.3; cursor:default; background:transparent; }
+  .nav-tab-item.dragging { opacity:.4; }
+  .nav-tab-item.drop-before { box-shadow:-3px 0 0 var(--primary); }
+  .nav-tab-item.drop-after { box-shadow:3px 0 0 var(--primary); }
+  .tab-reorder-toggle { flex-shrink:0; margin-left:6px; white-space:nowrap; }
 
   .container { max-width:1440px; margin:0 auto; padding:14px 18px 56px; }
   .top-dday-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 14px; margin-bottom:14px; border:1px solid #bfdbfe; background:#f8fbff; border-radius:10px; flex-wrap:wrap; }
@@ -186,7 +193,7 @@
   <div class="row">
     <span class="app-title">🗓️ 교무·학급·가족 캘린더</span>
     <span class="badge" id="hdr-class">3학년 1반</span>
-    <span class="sync-badge" id="sync-status" onclick="fetchFromFirebase(true)" title="클릭해 서버와 즉시 동기화">연결 확인 중...</span>
+    <span class="sync-badge" id="sync-status" onclick="resyncNow()" title="클릭해 서버와 즉시 동기화">연결 확인 중...</span>
   </div>
   <div class="row">
     <input type="text" id="global-search" placeholder="일정·업무·중요메모 검색..." style="width:190px;" oninput="renderSearch()" />
@@ -951,13 +958,12 @@
       <div class="field"><label>담당 학급</label><input type="text" id="set-class" /></div>
       <div class="field"><label>자녀 이름</label><input type="text" id="set-child" /></div>
       <div class="field"><label>아내 이름/호칭</label><input type="text" id="set-wife" /></div>
-      <div class="field"><label>Firebase DB URL</label><input type="text" id="set-fb-url" /></div>
-      <div class="field full"><label>Firebase 경로 (예: schoolFamilyCalendar/main)</label><input type="text" id="set-fb-path" /></div>
+      <div class="field full"><label>Firebase 경로 (DB 규칙이 허용한 planner 아래 경로, 예: planner/main)</label><input type="text" id="set-fb-path" /></div>
     </div>
     <div class="card" style="padding:10px; background:var(--surface);">
       <div class="row" style="justify-content:space-between; margin-bottom:6px;">
         <strong style="font-size:12.5px;">🏷️ 상단 탭 이름 수정</strong>
-        <button class="sm" onclick="resetTabLabels()">기본 탭 이름 복원</button>
+        <div class="row"><button class="sm" onclick="resetTabOrder()">탭 순서 초기화</button><button class="sm" onclick="resetTabLabels()">기본 탭 이름 복원</button></div>
       </div>
       <div class="fgrid" id="set-tab-labels-grid"></div>
     </div>
@@ -984,7 +990,7 @@
     </div>
     <div style="font-size:13px; display:flex; flex-direction:column; gap:8px; line-height:1.55;">
       <p><strong>1. 모바일 달력 크기 및 금·토·일 보기:</strong> 달력 상단의 <code>A-</code> · <code>100%</code> · <code>A+</code>로 칸 높이와 글자 크기를 조절하고, <code>금·토·일 보기</code> 버튼으로 금요일~일요일 칸을 넓게 볼 수 있습니다.</p>
-      <p><strong>2. 상단 탭 이름 수정:</strong> 각 탭의 <code>✎</code> 아이콘이나 <code>⚙️ 설정</code>에서 상단 탭 이름을 자유롭게 바꿀 수 있습니다.</p>
+      <p><strong>2. 상단 탭 이름 수정·순서 이동:</strong> 각 탭의 <code>✎</code> 아이콘이나 <code>⚙️ 설정</code>에서 탭 이름을 바꿀 수 있고, 탭을 <strong>드래그해서 순서를 옮길 수</strong> 있습니다. 모바일에서는 <code>↔ 순서</code> 버튼을 누른 뒤 <code>◀</code> <code>▶</code>로 옮기세요. 순서는 모든 기기에 실시간으로 동기화됩니다.</p>
       <p><strong>3. 시간표·시정표 & 교시/행 이동:</strong> 행을 <code>▲</code>/<code>▼</code>로 옮기거나 <strong>교시 번호를 수정</strong>하면 해당 행의 <strong>시정표 시간도 함께 이동</strong>합니다.</p>
       <p><strong>4. 업무 탭 & 일정변동:</strong> 업무 탭은 <code>업무 · 회의 · 가정 · 기타(직접입력)</code>과 시간·장소를 지원하며, 일정변동은 <code>월-일(요일)</code>과 <code>매주 반복·요일</code> 한 줄 배치 및 넓은 비고칸을 제공합니다.</p>
     </div>
@@ -992,9 +998,20 @@
 </div>
 
 <script>
-const DEFAULT_FB_URL = 'https://calendar-ce3c7-default-rtdb.firebaseio.com/schoolFamilyCalendar/main.json';
-const DEFAULT_FB_PATH = 'schoolFamilyCalendar/main';
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyACQ4fkafifXJDI4puy4yZWIhEoTwVLLEo",
+  authDomain: "calendar-ce3c7.firebaseapp.com",
+  databaseURL: "https://calendar-ce3c7-default-rtdb.firebaseio.com",
+  projectId: "calendar-ce3c7",
+  storageBucket: "calendar-ce3c7.firebasestorage.app",
+  messagingSenderId: "799484713895",
+  appId: "1:799484713895:web:29163d1bc46dc14241b482",
+  measurementId: "G-5ETQJ32Q1E"
+};
+/* 데이터베이스 규칙이 'planner' 아래만 허용하므로 저장 경로도 반드시 planner 아래여야 함 */
+const DEFAULT_FB_PATH = 'planner/main';
 const STORAGE_KEY = 'edu_family_calendar_v6';
+const TS_KEY = STORAGE_KEY + '_ts';
 const KOREAN_HOLIDAYS = {
   '2026-01-01':'신정','2026-02-16':'설날연휴','2026-02-17':'설날','2026-02-18':'설날연휴',
   '2026-03-01':'삼일절','2026-03-02':'대체공휴일','2026-05-05':'어린이날','2026-05-24':'부처님오신날',
@@ -1109,7 +1126,7 @@ function defaultState(){
   return {
     settings:{
       className:'3학년 1반', childName:'자녀', wifeName:'아내',
-      firebaseUrl:DEFAULT_FB_URL, firebasePath:DEFAULT_FB_PATH,
+      firebasePath:DEFAULT_FB_PATH,
       tabLabels:{...DEFAULT_TAB_LABELS},
       calScaleStep: 0,
       calColMode: '7day'
@@ -1193,6 +1210,7 @@ let multiSelectMode = false;
 let multiSelectedDates = [];
 let undoStack = [];
 let lastSavedAt = 0;
+try { lastSavedAt = Number(localStorage.getItem(TS_KEY)) || 0; } catch(e){}
 
 function loadInitialState(){
   const base = defaultState();
@@ -1228,16 +1246,30 @@ function undoLastChange(){
   state = JSON.parse(undoStack.pop());
   const btn = document.getElementById('btn-undo');
   if(btn) btn.disabled = undoStack.length === 0;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  persistState();
   renderAll();
-  pushToFirebase();
+}
+function saveLocal(){
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(TS_KEY, String(lastSavedAt));
+  } catch(e){}
 }
 function persistState(recordUndo=false){
   if(recordUndo) pushUndoSnapshot();
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   lastSavedAt = Date.now();
+  saveLocal();
   pushToFirebase();
 }
+
+/* ===== Firebase 실시간 동기화 (SDK) =====
+   - 서버에는 { json:'상태 전체 문자열', updatedAt, clientId } 형태로 저장 (배열/빈값 손실 방지)
+   - on('value') 리스너로 다른 기기의 변경을 즉시 반영
+   - 기기별 설정(달력 크기·보기 모드·경로)은 서로 덮어쓰지 않음 */
+const CLIENT_ID = Math.random().toString(36).slice(2) + Date.now().toString(36);
+const DEVICE_LOCAL_SETTINGS = ['firebasePath','calScaleStep','calColMode'];
+let fbDb = null, fbRef = null, fbPathInUse = '', fbFirstSnapshot = true;
+let fbPushTimer = null, fbPendingRemote = null;
 
 function setSyncBadge(cls, text){
   const el = document.getElementById('sync-status');
@@ -1245,58 +1277,160 @@ function setSyncBadge(cls, text){
   el.className = 'sync-badge ' + (cls||'');
   el.textContent = text;
 }
-function getFbEndpoint(){
-  const base = (state.settings.firebaseUrl || DEFAULT_FB_URL).replace(/\/+$/,'');
-  const path = (state.settings.firebasePath || DEFAULT_FB_PATH).replace(/^\/+|\/+$/g,'');
-  return `${base}/${path}.json`;
+function normFbPath(raw){
+  const p = String(raw || '').trim().replace(/^\/+|\/+$/g,'');
+  return (p === 'planner' || p.startsWith('planner/')) ? p : DEFAULT_FB_PATH;
 }
-async function pushToFirebase(){
+function getFbPath(){ return normFbPath(state.settings && state.settings.firebasePath); }
+
+function normalizeState(p){
+  const base = defaultState();
+  p = p || {};
+  return {
+    ...base, ...p,
+    settings:{
+      ...base.settings, ...(p.settings||{}),
+      tabLabels:{...DEFAULT_TAB_LABELS, ...((p.settings && p.settings.tabLabels) || {})}
+    },
+    academic:{...base.academic, ...(p.academic||{})},
+    counsel:{...base.counsel, ...(p.counsel||{})},
+    child:{...base.child, ...(p.child||{})},
+    wife:{...base.wife, ...(p.wife||{})},
+    grade:{...base.grade, ...(p.grade||{})},
+    workMeetings:Array.isArray(p.workMeetings)?p.workMeetings:base.workMeetings,
+    memos:Array.isArray(p.memos)?p.memos:base.memos
+  };
+}
+
+function pushToFirebase(){
+  clearTimeout(fbPushTimer);
+  fbPushTimer = setTimeout(()=>{ fbPushTimer = null; doPush(); }, 300);
+}
+async function doPush(){
+  if(!fbRef){ setSyncBadge('error', '연결 안 됨(로컬 저장)'); return; }
   try {
     setSyncBadge('', '동기화 중...');
-    const res = await fetch(getFbEndpoint(), {
-      method:'PUT', headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({...state, _updatedAt:lastSavedAt})
-    });
-    if(!res.ok) throw new Error('HTTP '+res.status);
-    setSyncBadge('online', '클라우드 동기화됨');
+    await fbRef.set({ json: JSON.stringify(state), updatedAt: lastSavedAt, clientId: CLIENT_ID });
+    setSyncBadge('online', '실시간 연결됨');
   } catch(e){
-    setSyncBadge('error', '오프라인(로컬 저장)');
+    console.error('Firebase 저장 실패:', e);
+    setSyncBadge('error', /permission/i.test(String(e && (e.code||e.message))) ? '권한 오류(DB 규칙 확인)' : '오프라인(로컬 저장)');
   }
 }
-async function fetchFromFirebase(force=false){
+
+function isUserEditing(){
+  const a = document.activeElement;
+  return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+}
+function applyRemote(remote){
+  if(isUserEditing()){ fbPendingRemote = remote; return; }   // 입력 중에는 끝난 뒤 반영
+  let parsed;
+  try { parsed = JSON.parse(remote.json); } catch(e){ return; }
+  const keep = {};
+  DEVICE_LOCAL_SETTINGS.forEach(k=>{ if(state.settings && state.settings[k] !== undefined) keep[k] = state.settings[k]; });
+  state = normalizeState(parsed);
+  Object.assign(state.settings, keep);
+  lastSavedAt = Number(remote.updatedAt) || Date.now();
+  saveLocal();
+  renderAll();
+  setSyncBadge('online', '실시간 연결됨');
+}
+function flushPendingRemote(){
+  const p = fbPendingRemote;
+  if(!p || isUserEditing()) return;
+  fbPendingRemote = null;
+  if(Number(p.updatedAt) > lastSavedAt) applyRemote(p);
+}
+
+function onRemoteSnapshot(snap){
+  const remote = snap.val();
+  const first = fbFirstSnapshot;
+  fbFirstSnapshot = false;
+  if(!remote || typeof remote.json !== 'string'){
+    // 서버가 비어 있음 → 지금 기기의 데이터를 서버에 올림
+    if(first){ if(!lastSavedAt) lastSavedAt = Date.now(); saveLocal(); doPush(); }
+    return;
+  }
+  const rTime = Number(remote.updatedAt) || 0;
+  if(first){
+    if(lastSavedAt > rTime){ doPush(); return; }       // 오프라인 중 수정한 내용이 더 최신
+    applyRemote(remote);
+    return;
+  }
+  if(remote.clientId === CLIENT_ID) return;             // 내가 올린 값이 되돌아온 것
+  if(rTime > lastSavedAt) applyRemote(remote);
+}
+
+function subscribeFirebase(){
+  if(!fbDb) return;
+  if(fbRef) fbRef.off();
+  fbPathInUse = getFbPath();
+  fbRef = fbDb.ref(fbPathInUse);
+  fbFirstSnapshot = true;
+  fbRef.on('value', onRemoteSnapshot, err=>{
+    console.error('Firebase 읽기 실패:', err);
+    setSyncBadge('error', /permission/i.test(String(err && (err.code||err.message))) ? '권한 오류(DB 규칙 확인)' : '연결 오류(로컬 모드)');
+  });
+}
+function loadScriptOnce(url){
+  return new Promise(res=>{
+    const el = document.createElement('script');
+    el.src = url; el.async = false;
+    el.onload = ()=>res(true);
+    el.onerror = ()=>{ el.remove(); res(false); };
+    document.head.appendChild(el);
+  });
+}
+/* gstatic이 막힌 환경을 대비해 jsDelivr → cdnjs 순으로 대체 주소를 시도 */
+async function ensureFirebaseSdk(){
+  const ready = ()=> typeof firebase !== 'undefined' && firebase.database;
+  if(ready()) return true;
+  const V = '10.12.2';
+  const sources = [
+    [`https://cdn.jsdelivr.net/npm/firebase@${V}/firebase-app-compat.js`, `https://cdn.jsdelivr.net/npm/firebase@${V}/firebase-database-compat.js`],
+    [`https://cdnjs.cloudflare.com/ajax/libs/firebase/${V}/firebase-app-compat.min.js`, `https://cdnjs.cloudflare.com/ajax/libs/firebase/${V}/firebase-database-compat.min.js`]
+  ];
+  for(const [appUrl, dbUrl] of sources){
+    setSyncBadge('', '라이브러리 불러오는 중...');
+    if(await loadScriptOnce(appUrl) && await loadScriptOnce(dbUrl) && ready()) return true;
+  }
+  return false;
+}
+async function startFirebase(){
+  if(!(await ensureFirebaseSdk())){
+    setSyncBadge('error', 'Firebase 로드 실패(로컬 모드) · 클릭해 재시도');
+    return;
+  }
   try {
-    const res = await fetch(getFbEndpoint() + '?t=' + Date.now());
-    if(!res.ok) throw new Error('HTTP '+res.status);
-    const remote = await res.json();
-    if(remote && typeof remote === 'object'){
-      const rTime = remote._updatedAt || 0;
-      if(force || rTime > lastSavedAt){
-        const {_updatedAt, ...clean} = remote;
-        const base = defaultState();
-        state = {
-          ...base, ...clean,
-          settings:{
-            ...base.settings, ...(clean.settings||{}),
-            tabLabels:{...DEFAULT_TAB_LABELS, ...((clean.settings && clean.settings.tabLabels) || {})}
-          },
-          academic:{...base.academic, ...(clean.academic||{})},
-          counsel:{...base.counsel, ...(clean.counsel||{})},
-          child:{...base.child, ...(clean.child||{})},
-          wife:{...base.wife, ...(clean.wife||{})},
-          grade:{...base.grade, ...(clean.grade||{})},
-          workMeetings:Array.isArray(clean.workMeetings)?clean.workMeetings:base.workMeetings,
-          memos:Array.isArray(clean.memos)?clean.memos:base.memos
-        };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        lastSavedAt = rTime || Date.now();
-        renderAll();
-      }
-    }
-    setSyncBadge('online', '클라우드 연결됨');
+    if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    fbDb = firebase.database();
+    fbDb.ref('.info/connected').on('value', s=>{
+      if(s.val()) setSyncBadge('online', '실시간 연결됨');
+      else setSyncBadge('error', '오프라인(로컬 저장)');
+    });
+    subscribeFirebase();
   } catch(e){
-    setSyncBadge('error', '로컬 모드');
+    console.error(e);
+    setSyncBadge('error', '연결 실패(로컬 모드)');
   }
 }
+async function resyncNow(){
+  if(!fbDb){ startFirebase(); return; }
+  try {
+    setSyncBadge('', '확인 중...');
+    const snap = await fbRef.once('value');
+    const r = snap.val();
+    if(r && typeof r.json === 'string' && Number(r.updatedAt) > lastSavedAt) applyRemote(r);
+    else if(lastSavedAt > ((r && Number(r.updatedAt)) || 0)) await doPush();
+    setSyncBadge('online', '실시간 연결됨');
+  } catch(e){
+    setSyncBadge('error', '연결 오류(로컬 모드)');
+  }
+}
+document.addEventListener('focusout', ()=>{ setTimeout(flushPendingRemote, 150); });
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState === 'hidden' && fbPushTimer){ clearTimeout(fbPushTimer); fbPushTimer = null; doPush(); }
+});
 
 /* 달력 크기 조절 & 금·토·일 보기 */
 const CAL_SCALE_PRESETS = [
@@ -1384,16 +1518,93 @@ const NAV_IDS = ['main','work','memo','att','sub','acad','counsel','trip','child
 function getTabLabel(id){
   return (state.settings?.tabLabels && state.settings.tabLabels[id]) || DEFAULT_TAB_LABELS[id] || id;
 }
+let tabReorderMode = false;
+function getNavOrder(){
+  const saved = Array.isArray(state.settings && state.settings.tabOrder) ? state.settings.tabOrder : [];
+  const seen = new Set(), out = [];
+  saved.forEach(id=>{ if(NAV_IDS.includes(id) && !seen.has(id)){ seen.add(id); out.push(id); } });
+  NAV_IDS.forEach(id=>{ if(!seen.has(id)) out.push(id); });
+  return out;
+}
 function renderNavTabs(){
   const nav = document.getElementById('main-nav-tabs');
-  nav.innerHTML = NAV_IDS.map(id=>{
+  const order = getNavOrder();
+  nav.innerHTML = order.map((id,i)=>{
     const activeCls = activeNavTab===id ? 'active' : '';
-    return `<div class="nav-tab-item ${activeCls}">
-      <button type="button" class="nav-tab-btn" onclick="switchNavTab('${id}')">${escapeHtml(getTabLabel(id))}</button>
-      <button type="button" class="tab-edit-icon" title="탭 이름 수정" onclick="event.stopPropagation(); promptRenameTab('${id}')">✎</button>
+    const left = tabReorderMode ? `<button type="button" class="tab-edit-icon" title="앞으로" ${i===0?'disabled':''} onclick="event.stopPropagation(); shiftNavTab('${id}',-1)">◀</button>` : '';
+    const right = tabReorderMode ? `<button type="button" class="tab-edit-icon" title="뒤로" ${i===order.length-1?'disabled':''} onclick="event.stopPropagation(); shiftNavTab('${id}',1)">▶</button>` : '';
+    return `<div class="nav-tab-item ${activeCls}" draggable="true" data-tab-id="${id}" title="드래그해서 순서 변경">
+      ${left}<button type="button" class="nav-tab-btn" onclick="switchNavTab('${id}')">${escapeHtml(getTabLabel(id))}</button>
+      <button type="button" class="tab-edit-icon" title="탭 이름 수정" onclick="event.stopPropagation(); promptRenameTab('${id}')">✎</button>${right}
     </div>`;
-  }).join('');
+  }).join('') + `<button type="button" class="sm tab-reorder-toggle ${tabReorderMode?'primary':''}" onclick="toggleTabReorderMode()" title="모바일에서는 이 버튼으로 ◀ ▶ 이동">${tabReorderMode?'✔ 완료':'↔ 순서'}</button>`;
 }
+function toggleTabReorderMode(){ tabReorderMode = !tabReorderMode; renderNavTabs(); }
+function reorderNavTab(srcId, targetId, placeAfter){
+  if(!srcId || srcId === targetId) return;
+  const order = getNavOrder().filter(id=>id!==srcId);
+  let idx = order.indexOf(targetId);
+  if(idx < 0) return;
+  if(placeAfter) idx++;
+  order.splice(idx, 0, srcId);
+  pushUndoSnapshot();
+  state.settings.tabOrder = order;
+  persistState();
+  renderNavTabs();
+}
+function shiftNavTab(id, dir){
+  const order = getNavOrder();
+  const i = order.indexOf(id), j = i + dir;
+  if(i < 0 || j < 0 || j >= order.length) return;
+  pushUndoSnapshot();
+  [order[i], order[j]] = [order[j], order[i]];
+  state.settings.tabOrder = order;
+  persistState();
+  renderNavTabs();
+}
+function resetTabOrder(){
+  pushUndoSnapshot();
+  state.settings.tabOrder = [...NAV_IDS];
+  persistState();
+  renderNavTabs();
+  openSettingsModal();
+}
+(function initNavTabDrag(){
+  const nav = document.getElementById('main-nav-tabs');
+  let dragId = null;
+  const clearMarks = ()=> nav.querySelectorAll('.drop-before,.drop-after,.dragging').forEach(el=>el.classList.remove('drop-before','drop-after','dragging'));
+  nav.addEventListener('dragstart', e=>{
+    const t = e.target.closest && e.target.closest('.nav-tab-item');
+    if(!t) return;
+    dragId = t.dataset.tabId;
+    e.dataTransfer.effectAllowed = 'move';
+    try { e.dataTransfer.setData('text/plain', dragId); } catch(_){}
+    t.classList.add('dragging');
+  });
+  nav.addEventListener('dragover', e=>{
+    if(!dragId) return;
+    const t = e.target.closest('.nav-tab-item');
+    if(!t) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    nav.querySelectorAll('.drop-before,.drop-after').forEach(el=>el.classList.remove('drop-before','drop-after'));
+    const r = t.getBoundingClientRect();
+    t.classList.add(e.clientX > r.left + r.width/2 ? 'drop-after' : 'drop-before');
+  });
+  nav.addEventListener('drop', e=>{
+    if(!dragId) return;
+    const t = e.target.closest('.nav-tab-item');
+    if(!t) { clearMarks(); dragId = null; return; }
+    e.preventDefault();
+    const r = t.getBoundingClientRect();
+    const after = e.clientX > r.left + r.width/2;
+    const src = dragId;
+    dragId = null;
+    clearMarks();
+    reorderNavTab(src, t.dataset.tabId, after);
+  });
+  nav.addEventListener('dragend', ()=>{ dragId = null; clearMarks(); });
+})();
 function promptRenameTab(id){
   const cur = getTabLabel(id);
   const next = prompt('새 탭 이름을 입력하세요:', cur);
@@ -2927,11 +3138,10 @@ function openSettingsModal(){
   document.getElementById('set-class').value = state.settings.className || '';
   document.getElementById('set-child').value = state.settings.childName || '';
   document.getElementById('set-wife').value = state.settings.wifeName || '';
-  document.getElementById('set-fb-url').value = state.settings.firebaseUrl || DEFAULT_FB_URL;
-  document.getElementById('set-fb-path').value = state.settings.firebasePath || DEFAULT_FB_PATH;
+  document.getElementById('set-fb-path').value = getFbPath();
 
   const grid = document.getElementById('set-tab-labels-grid');
-  grid.innerHTML = NAV_IDS.map(id=>`<div class="field">
+  grid.innerHTML = getNavOrder().map(id=>`<div class="field">
     <label>${escapeHtml(DEFAULT_TAB_LABELS[id])}</label>
     <input type="text" data-tab-id="${id}" value="${escapeHtml(getTabLabel(id))}" />
   </div>`).join('');
@@ -2949,8 +3159,7 @@ function saveSettings(){
   state.settings.className = document.getElementById('set-class').value.trim() || '3학년 1반';
   state.settings.childName = document.getElementById('set-child').value.trim() || '자녀';
   state.settings.wifeName = document.getElementById('set-wife').value.trim() || '아내';
-  state.settings.firebaseUrl = document.getElementById('set-fb-url').value.trim() || DEFAULT_FB_URL;
-  state.settings.firebasePath = document.getElementById('set-fb-path').value.trim() || DEFAULT_FB_PATH;
+  state.settings.firebasePath = normFbPath(document.getElementById('set-fb-path').value);
 
   const nextLabels = {...DEFAULT_TAB_LABELS};
   document.querySelectorAll('#set-tab-labels-grid input[data-tab-id]').forEach(inp=>{
@@ -2962,6 +3171,7 @@ function saveSettings(){
 
   document.getElementById('hdr-class').textContent = state.settings.className;
   persistState();
+  if(fbDb && getFbPath() !== fbPathInUse) subscribeFirebase();
   closeModal('modal-settings');
   renderAll();
 }
@@ -3016,7 +3226,7 @@ document.addEventListener('click', e=>{
 
 checkYearEndBackupBanner();
 renderAll();
-fetchFromFirebase(true);
+startFirebase();
 </script>
 </body>
 </html>
